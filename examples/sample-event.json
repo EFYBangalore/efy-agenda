@@ -1,0 +1,86 @@
+{
+ "event": {
+  "name": "EFY Expo Sample City 2027",
+  "tagline": "Making Next-Gen Electronics: From Idea to Design to Manufacturing",
+  "venue": "Sample Exhibition Centre, Sample City",
+  "tz": "Asia/Kolkata",
+  "utcOffset": "+05:30",
+  "registerUrl": "https://example.com/register",
+  "registerLabel": "Get Your Pass",
+  "url": "https://example.com/schedule/",
+  "heading": "Conference schedule",
+  "logo": ""
+ },
+ "halls": [
+  { "id": "main-hall", "name": "Main Hall", "color": "#ed1c24", "showName": false },
+  { "id": "workshop-hall", "name": "Workshop Hall", "color": "#111111", "showName": true }
+ ],
+ "tracks": [
+  { "id": "growth-summit", "name": "The Growth Summit", "color": "#ed1c24" },
+  { "id": "workshops", "name": "Hands-on Workshops", "color": "#00728a" }
+ ],
+ "speakers": {
+  "asha-rao": {
+   "id": "asha-rao",
+   "name": "Asha Rao",
+   "designation": "Founder & CEO",
+   "company": "Example Semiconductors",
+   "photo": "",
+   "linkedin": "",
+   "bio": "Sample speaker. Replace with a real bio.",
+   "advisory": true,
+   "order": 1
+  },
+  "vikram-shah": {
+   "id": "vikram-shah",
+   "name": "Vikram Shah",
+   "designation": "Director",
+   "company": "Example Manufacturing",
+   "photo": "",
+   "linkedin": "",
+   "bio": "",
+   "advisory": false,
+   "order": 0
+  },
+  "meera-iyer": {
+   "id": "meera-iyer",
+   "name": "Meera Iyer",
+   "designation": "Trainer",
+   "company": "EFY Labs",
+   "photo": "",
+   "linkedin": "",
+   "bio": "",
+   "advisory": false,
+   "order": 0
+  }
+ },
+ "sessions": [
+  {
+   "id": "sample-keynote", "date": "2027-01-15", "start": "10:00", "end": "10:45",
+   "hall": "main-hall", "track": "growth-summit", "type": "keynote",
+   "title": "Sample keynote title", "speakers": ["asha-rao"], "moderator": "",
+   "abstract": "One or two paragraphs about the talk.",
+   "takeaways": "First takeaway\nSecond takeaway",
+   "note": "", "price": "", "link": "", "linkLabel": ""
+  },
+  {
+   "id": "sample-panel", "date": "2027-01-15", "start": "10:45", "end": "11:45",
+   "hall": "main-hall", "track": "growth-summit", "type": "panel",
+   "title": "Sample panel discussion", "speakers": ["vikram-shah", "meera-iyer"], "moderator": "asha-rao",
+   "abstract": "", "takeaways": "", "note": "", "price": "", "link": "", "linkLabel": ""
+  },
+  {
+   "id": "sample-lunch", "date": "2027-01-15", "start": "13:00", "end": "14:00",
+   "hall": "", "track": "growth-summit", "type": "break",
+   "title": "Lunch break", "speakers": [], "moderator": "",
+   "abstract": "", "takeaways": "", "note": "", "price": "", "link": "", "linkLabel": ""
+  },
+  {
+   "id": "sample-workshop", "date": "2027-01-15", "start": "14:00", "end": "17:00",
+   "hall": "workshop-hall", "track": "workshops", "type": "workshop",
+   "title": "Sample paid workshop", "speakers": ["meera-iyer"], "moderator": "",
+   "abstract": "What the workshop covers.", "takeaways": "Build a thing\nTake it home",
+   "note": "Bring a laptop.", "price": "Rs. 2,499", "link": "https://example.com/workshops", "linkLabel": "Book workshop"
+  }
+ ]
+}
