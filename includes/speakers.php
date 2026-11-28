@@ -145,7 +145,7 @@ function efya_people_grid( $people, $a, $base ) {
 			: '<span class="efys-photo efys-initials" aria-hidden="true">' . esc_html( efya_initials( $p['name'] ) ) . '</span>';
 		$inner = $photo . '<span class="efys-name">' . esc_html( $p['name'] ) . '</span>' . ( $role ? '<span class="efys-role">' . esc_html( $role ) . '</span>' : '' );
 		if ( $link && ! empty( $p['session'] ) ) {
-			$inner = '<a class="efys-link" href="' . esc_url( $base . '#s-' . $p['session'] ) . '" aria-label="' . esc_attr( $p['name'] . ': view session' ) . '">' . $inner . '</a>';
+			$inner = '<a class="efys-link" href="' . esc_url( $base . '#p-' . $p['id'] ) . '" aria-label="' . esc_attr( $p['name'] . ': view sessions' ) . '">' . $inner . '</a>';
 		} else {
 			$inner = '<div class="efys-link">' . $inner . '</div>';
 		}

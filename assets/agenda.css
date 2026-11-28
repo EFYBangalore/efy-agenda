@@ -183,3 +183,10 @@
 .efya .efya-x,.efya .efya-star,.efya .efya-search button{padding:0!important;margin:0;line-height:0!important;display:grid!important;place-items:center;text-align:center;min-width:0!important;min-height:0!important;letter-spacing:0;font-size:0!important}
 .efya .efya-x{width:40px!important;height:40px!important;flex:none;margin-top:4px}
 .efya .efya-x svg,.efya .efya-star svg,.efya .efya-search button svg{display:block;margin:0;width:18px;height:18px}
+/* Speaker view (#p-ID): profile plus all their sessions */
+.efya-person{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start;background:var(--cyan);border-top:4px solid var(--teal);padding:18px;margin-bottom:18px}
+.efya-person .efya-av{width:120px;height:120px;font-size:34px}
+.efya-person h2{font-size:clamp(24px,3.4vw,32px);font-weight:500}
+.efya-prole{color:var(--mut);font-size:15px;margin:4px 0 8px}
+.efya-head .efya-btn{margin-left:auto}
+@media(max-width:600px){.efya-person{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:14px}.efya-person .efya-av{width:84px;height:84px;font-size:26px}}

@@ -96,14 +96,14 @@
 
     function renderDays() {
       $days.innerHTML = days.map(function (d, i) {
-        var sel = !st.q && !st.mine && d === st.day;
+        var sel = !st.q && !st.mine && !st.person && d === st.day;
         return '<button class="efya-day" role="tab" aria-selected="' + sel + '" data-day="' + d + '"><b>' + esc(dayLabel(d)) + '</b></button>';
       }).join('');
     }
     function renderTools() {
       var hs = hallsOn(st.day), h = '';
       h += '<div class="efya-halls">';
-      if (hs.length > 1 && !st.q && !st.mine) {
+      if (hs.length > 1 && !st.q && !st.mine && !st.person) {
         h += '<label class="efya-tsel"><span>Track</span><select data-hallsel aria-label="Choose a track"><option value="all"' + (st.hall === 'all' ? ' selected' : '') + '>All tracks</option>' +
           hs.map(function (id) { return '<option value="' + esc(id) + '"' + (st.hall === id ? ' selected' : '') + '>' + esc(lane(id, st.day).name) + '</option>'; }).join('') + '</select></label>';
       }
@@ -154,6 +154,21 @@
     function wide(n) { return window.matchMedia(n > 2 ? '(min-width:1150px)' : '(min-width:960px)').matches; }
     function renderMain() {
       var h = '';
+      if (st.person && SP[st.person]) {
+        var P = SP[st.person];
+        var mineS = S.filter(function (s) { return s.type !== 'break' && ((s.speakers || []).indexOf(st.person) >= 0 || s.moderator === st.person); });
+        h += '<div class="efya-person">' + av(P) + '<div><h2>' + esc(P.name) + '</h2>' + (role(P) ? '<div class="efya-prole">' + esc(role(P)) + '</div>' : '') +
+          (P.bio ? '<div class="efya-bio">' + esc(P.bio) + '</div><button class="efya-more" data-more hidden>Read more</button>' : '') +
+          (P.linkedin ? '<div><a class="efya-btn" style="margin-top:10px" href="' + esc(P.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
+        h += '<div class="efya-head"><h2>' + (mineS.length === 1 ? '1 session' : mineS.length + ' sessions') + '</h2><button class="efya-btn" data-allsched>See full schedule</button></div>';
+        days.forEach(function (d) {
+          var L = mineS.filter(function (s) { return s.date === d; });
+          if (L.length) h += '<div class="efya-dayh">' + esc(dayLabel(d, 1)) + '</div><div class="efya-list">' + L.map(function (s) { return card(s, true); }).join('') + '</div>';
+        });
+        $main.innerHTML = h;
+        $main.querySelectorAll('.efya-person .efya-bio').forEach(function (b) { if (b.scrollHeight > b.clientHeight + 4) b.nextElementSibling.hidden = false; });
+        return;
+      }
       if (st.q || st.mine) {
         var q = st.q.toLowerCase().trim();
         var list = S.filter(function (s) { return s.type !== 'break' && (!st.mine || isStar(s.id)) && (!q || q.split(/\s+/).every(function (w) { return hay(s).indexOf(w) >= 0; })); });
@@ -298,9 +313,11 @@
     root.addEventListener('click', function (e) {
       var t = e.target.closest('button,a'); if (!t || !root.contains(t)) return;
       if (t.dataset.ga) track(t.dataset.ga);
-      if (t.dataset.day) { st.day = t.dataset.day; st.q = ''; st.mine = false; st.hall = 'all'; render(); track('day_select', { day: st.day }); var bar = root.querySelector('.efya-bar'); if (bar.getBoundingClientRect().top < 0 || root.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' }); return; }
+      if (t.dataset.day) { clearPerson(); st.day = t.dataset.day; st.q = ''; st.mine = false; st.hall = 'all'; render(); track('day_select', { day: st.day }); var bar = root.querySelector('.efya-bar'); if (bar.getBoundingClientRect().top < 0 || root.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' }); return; }
       if (t.dataset.hall) { st.hall = t.dataset.hall; render(); return; }
-      if (t.hasAttribute('data-mine')) { st.mine = !st.mine; st.q = ''; render(); return; }
+      if (t.hasAttribute('data-mine')) { clearPerson(); st.mine = !st.mine; st.q = ''; render(); return; }
+      if (t.hasAttribute('data-allsched')) { clearPerson(); render(); return; }
+      if (t.hasAttribute('data-more') && t.closest('.efya-person')) { var bb = t.previousElementSibling; bb.classList.toggle('full'); t.textContent = bb.classList.contains('full') ? 'Show less' : 'Read more'; return; }
       if (t.hasAttribute('data-sbtn')) { e.preventDefault(); if (st.q) { st.q = ''; st.sopen = false; render(); } else { st.sopen = !st.sopen; t.parentNode.classList.toggle('open', st.sopen); if (st.sopen) t.parentNode.querySelector('input').focus(); } return; }
       if (t.dataset.star) { toggleStar(t.dataset.star); return; }
       if (t.dataset.open) openSheet(t.dataset.open);
@@ -311,7 +328,7 @@
     });
     root.addEventListener('input', function (e) {
       if (!e.target.matches('.efya-search input')) return;
-      st.q = e.target.value; st.mine = false; clearTimeout(qt);
+      st.q = e.target.value; st.mine = false; st.person = null; clearTimeout(qt);
       qt = setTimeout(function () { render(); if (st.q.length > 2) track('search', { search_term: st.q }); }, 160);
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
@@ -321,7 +338,10 @@
       if (!e.target.matches('.efya-search input') || st.q) return;
       setTimeout(function () { var s = root.querySelector('.efya-search'); if (s && !s.contains(document.activeElement)) { st.sopen = false; s.classList.remove('open'); } }, 150);
     });
+    function clearPerson() { if (!st.person) return; st.person = null; try { if (/^#p-/.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} }
     function fromHash() {
+      var pm = location.hash.match(/^#p-(.+)$/);
+      if (pm && SP[pm[1]]) { st.person = pm[1]; st.q = ''; st.mine = false; render(); track('speaker_view', { speaker: SP[pm[1]].name }); try { root.scrollIntoView({ block: 'start' }); } catch (e) {} return; }
       var m = location.hash.match(/^#s-(.+)$/);
       if (m && byId[m[1]]) { st.day = byId[m[1]].date; render(); openSheet(m[1], true); }
     }
