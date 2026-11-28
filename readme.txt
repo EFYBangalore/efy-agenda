@@ -4,12 +4,15 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 
 Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
 
 == Changelog ==
+
+= 1.6.1 =
+* Speaker and advisor grids centre a short last row.
 
 = 1.6.0 =
 * Clicking a speaker opens a speaker view on the schedule page: profile plus all of their sessions.

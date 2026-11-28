@@ -43,16 +43,18 @@ Import matches speakers by name and sessions by slug within the event, so re-imp
 
 ## Testing
 
-No build step. Before any release:
+No build step. Use the throwaway test site in your cloud workspace; Dilin prefers this to installing anything locally.
 
-1. `php -l` every PHP file.
-2. `node -e "new Function(require('fs').readFileSync('assets/agenda.js','utf8'))"` for a syntax check.
-3. On a local WordPress (LocalWP, wp-env or `php -S` with the SQLite plugin): activate, import `examples/sample-event.json` with slug `sample`, put `[efy_agenda event="sample" hero="no"]`, `[efy_advisors event="sample" title="Advisory Council"]` and `[efy_speakers event="sample"]` on pages, and check at 390 px and 1366 px widths:
+1. `bin/test-site.sh` builds WordPress (SQLite, no MySQL) at `http://localhost:8099` in about 10 seconds on a fresh workspace, links this repo as the plugin, imports `examples/sample-event.json` as event `sample`, and creates `/schedule/` and `/speakers/`. Login `admin` / `admin`. Edits in the repo show up on refresh. `bin/test-site.sh reset` rebuilds from scratch; `bin/test-site.sh stop` stops the server. Nothing is public.
+2. `php -l` every PHP file, and `node -e "new Function(require('fs').readFileSync('assets/agenda.js','utf8'))"` for a JS syntax check.
+3. With Playwright (or any headless browser) check `/schedule/` and `/speakers/` at 390 px and 1366 px:
    - open a session, close it, and click something else (a past bug left an invisible overlay blocking clicks);
    - the Track dropdown, search, My agenda stars;
-   - a speaker card opens `#p-` with all their sessions;
-   - no errors in the browser console or `wp-content/debug.log`.
-4. Re-import the same file and confirm nothing is duplicated.
+   - a speaker card opens `/schedule/#p-<id>` with all their sessions;
+   - a short last row in the speaker grids is centred;
+   - no errors in the browser console or `/tmp/efya-test-site/wp-content/debug.log`.
+4. Re-import the same file (Settings & Import) and confirm nothing is duplicated.
+5. To check something on a live site (for example gujarat.efyexpo.com), ask Dilin first; never change live data without his OK.
 
 ## Writing style for UI copy and messages to Dilin
 
