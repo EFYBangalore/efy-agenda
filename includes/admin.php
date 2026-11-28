@@ -45,7 +45,7 @@ function efya_page_help() {
 		<p><code>[efy_speakers event="gujarat-2026" title="Featured speakers"]</code> shows every speaker in the event's published sessions, with photo, name, designation and company. It updates whenever sessions or speakers change. Clicking a speaker opens their session on the agenda page (set the event's Agenda page URL).</p>
 		<p>Options: <code>include="all"</code> also shows speakers ticked for the event who have no session (delegates, advisors); <code>order="agenda"</code> (default, by first session), <code>order="name"</code> or <code>order="manual"</code> (the Order box on each speaker, lowest first); <code>columns="6"</code>; <code>shape="square"</code> for square photos; <code>link="no"</code> to turn off links.</p>
 		<h2>Advisory Council</h2>
-		<p><code>[efy_advisors event="gujarat-2026" title="Advisory Council"]</code> shows speakers ticked "Member of the Advisory Council" and ticked for the event, ordered by their Order box. LinkedIn buttons show here (add <code>linkedin="no"</code> to hide). The speaker grid hides LinkedIn unless you add <code>linkedin="yes"</code>.</p>
+		<p><code>[efy_advisors event="gujarat-2026" title="Advisory Council"]</code> shows speakers ticked "Member of the Advisory Council" and ticked for the event, ordered by their Order box. LinkedIn buttons show here (add <code>linkedin="no"</code> to hide). Add <code>linkedin="no"</code> to either block to hide the buttons.</p>
 		<p>Test live mode before the event by adding <code>?efya_now=2026-12-04T12:05</code> to the page URL (logged-in editors only).</p>
 	</div>
 	<?php

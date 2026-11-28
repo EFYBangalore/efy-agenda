@@ -27,7 +27,7 @@ function efya_speakers_shortcode( $atts ) {
 			'columns' => '6',
 			'shape'   => 'circle',
 			'link'    => 'yes',
-			'linkedin' => 'no',
+			'linkedin' => 'yes',
 		),
 		$atts,
 		'efy_speakers'

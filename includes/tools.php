@@ -40,6 +40,7 @@ function efya_page_settings() {
 	<div class="wrap">
 		<h1>EFY Agenda: settings &amp; import</h1>
 		<?php if ( $msg ) : ?><div class="notice notice-success"><p><?php echo esc_html( $msg ); ?></p></div><?php endif; ?>
+		<?php efya_shortcode_help( $events ); ?>
 
 		<h2>Look and behaviour</h2>
 		<form method="post" action="options.php">
@@ -265,4 +266,49 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 	}
 	efya_bust_cache();
 	return sprintf( 'Imported %d sessions and %d speakers (%d new). %d old sessions not in the file were moved to Draft. Use the shortcode [efy_agenda event="%s"].', $nsess, count( $spk ), $ns, count( $old ), $slug );
+}
+
+/** "Shortcodes for this site" panel at the top of Settings & Import. */
+function efya_shortcode_help( $events ) {
+	$slugs = ( ! is_wp_error( $events ) && $events ) ? wp_list_pluck( $events, 'name', 'slug' ) : array();
+	$rows  = array(
+		array( 'Schedule', 'Put on the schedule page (for example /schedule/). Use an Elementor Shortcode widget.', '[efy_agenda event="%s" hero="no"]' ),
+		array( 'Advisory Council', 'Homepage, above the speakers. Shows speakers ticked "Member of the Advisory Council".', '[efy_advisors event="%s" title="Advisory Council"]' ),
+		array( 'Speakers', 'Homepage. Every speaker in a published session; tapping one opens their session on the schedule page.', '[efy_speakers event="%s" title="FEATURED SPEAKERS"]' ),
+	);
+	?>
+	<style>
+		.efya-help-box{background:#fff;border:1px solid #c3c4c7;border-left:4px solid #d7141b;padding:16px 20px;margin:16px 0 24px;max-width:1000px}
+		.efya-help-box h2{margin-top:0}
+		.efya-help-box table{border-collapse:collapse;width:100%;margin:8px 0 12px}
+		.efya-help-box td{padding:8px 10px;border-top:1px solid #f0f0f1;vertical-align:top}
+		.efya-help-box td:first-child{font-weight:600;white-space:nowrap;width:130px}
+		.efya-help-box code{display:inline-block;padding:4px 6px;font-size:13px;user-select:all}
+		.efya-help-box ol{margin-left:18px}
+	</style>
+	<div class="efya-help-box">
+		<h2>Shortcodes for this site</h2>
+		<?php if ( ! $slugs ) : ?>
+			<p><b>No event yet.</b> Create one under <a href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=efya_event&post_type=efya_session' ) ); ?>">EFY Agenda &rsaquo; Events</a> or import a JSON file below. The shortcodes will then appear here, ready to copy.</p>
+		<?php endif; ?>
+		<?php foreach ( $slugs as $slug => $name ) : ?>
+			<p><?php echo count( $slugs ) > 1 ? '<b>' . esc_html( $name ) . '</b> ' : ''; ?>Click a shortcode to select it, then copy and paste it into the page.</p>
+			<table>
+				<?php foreach ( $rows as $r ) : ?>
+					<tr><td><?php echo esc_html( $r[0] ); ?></td><td><code><?php echo esc_html( sprintf( $r[2], $slug ) ); ?></code><br><span class="description"><?php echo esc_html( $r[1] ); ?></span></td></tr>
+				<?php endforeach; ?>
+			</table>
+		<?php endforeach; ?>
+		<details>
+			<summary><b>Setting up a new site</b></summary>
+			<ol>
+				<li>Install the plugin zip from GitHub (EFYBangalore/efy-agenda) once. After that it updates itself: on the Plugins page click "Enable auto-updates" next to EFY Agenda.</li>
+				<li>Import the event's JSON file below, or create the event under EFY Agenda &rsaquo; Events and add Halls, Tracks, Speakers and Sessions by hand.</li>
+				<li>Open the event under EFY Agenda &rsaquo; Events and set <b>Agenda page URL</b> to the schedule page's address. Speaker cards and share links use it.</li>
+				<li>Paste the shortcodes above into the pages, then purge the page cache.</li>
+			</ol>
+			<p>Options: <code>hero="yes"</code> adds a black header with the logo to the schedule; <code>columns="5"</code> and <code>shape="square"</code> change the speaker blocks; <code>linkedin="no"</code> hides LinkedIn buttons; <code>include="all"</code> adds speakers ticked for the event who have no session; <code>order="name"</code> or <code>order="manual"</code> (each speaker's Order box) changes the order. Full details are under EFY Agenda &rsaquo; How to use.</p>
+		</details>
+	</div>
+	<?php
 }

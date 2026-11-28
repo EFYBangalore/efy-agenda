@@ -4,12 +4,16 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 
 Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
 
 == Changelog ==
+
+= 1.5.2 =
+* LinkedIn buttons on the speaker grid too.
+* Settings & Import shows ready-to-copy shortcodes for this site and new-site setup steps.
 
 = 1.5.1 =
 * LinkedIn button sits in the top-right corner of each card.
