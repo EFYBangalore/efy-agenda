@@ -382,7 +382,7 @@ add_action(
 	}
 );
 // Speakers list: show company column.
-add_filter( 'manage_efya_speaker_posts_columns', function ( $c ) { $c['efya_co'] = 'Designation, company'; $c['efya_ph'] = 'Photo'; return $c; } );
+add_filter( 'manage_efya_speaker_posts_columns', function ( $c ) { $c['efya_co'] = 'Designation, company'; $c['efya_li'] = 'LinkedIn'; $c['efya_ph'] = 'Photo'; return $c; } );
 add_action(
 	'manage_efya_speaker_posts_custom_column',
 	function ( $col, $id ) {
@@ -396,4 +396,67 @@ add_action(
 	},
 	10,
 	2
+);
+
+/* ---------- Quick Edit: LinkedIn URL on the Speakers list ---------- */
+add_action(
+	'manage_efya_speaker_posts_custom_column',
+	function ( $col, $id ) {
+		if ( 'efya_li' !== $col ) {
+			return;
+		}
+		$u = (string) get_post_meta( $id, '_efya_linkedin', true );
+		echo $u ? '<a href="' . esc_url( $u ) . '" target="_blank" rel="noopener">Profile</a>' : '<span style="color:#8c8f94">None</span>';
+		echo '<span class="hidden efya-li-raw">' . esc_html( $u ) . '</span>';
+	},
+	10,
+	2
+);
+add_action(
+	'quick_edit_custom_box',
+	function ( $col, $type ) {
+		if ( 'efya_li' !== $col || 'efya_speaker' !== $type ) {
+			return;
+		}
+		wp_nonce_field( 'efya_qe', 'efya_qe_nonce' );
+		?>
+		<fieldset class="inline-edit-col-right"><div class="inline-edit-col">
+			<label><span class="title">LinkedIn</span><span class="input-text-wrap"><input type="url" name="efya_qe_linkedin" value="" placeholder="https://www.linkedin.com/in/..."></span></label>
+		</div></fieldset>
+		<?php
+	},
+	10,
+	2
+);
+add_action(
+	'admin_footer-edit.php',
+	function () {
+		if ( 'efya_speaker' !== get_current_screen()->post_type ) {
+			return;
+		}
+		?>
+		<script>
+		(function ($) {
+			if (!window.inlineEditPost) return;
+			var orig = inlineEditPost.edit;
+			inlineEditPost.edit = function (id) {
+				orig.apply(this, arguments);
+				var pid = typeof id === 'object' ? parseInt(this.getId(id), 10) : id;
+				var raw = $('#post-' + pid + ' .efya-li-raw').text();
+				$('#edit-' + pid + ' input[name="efya_qe_linkedin"]').val(raw);
+			};
+		})(jQuery);
+		</script>
+		<?php
+	}
+);
+add_action(
+	'save_post_efya_speaker',
+	function ( $post_id ) {
+		if ( ! isset( $_POST['efya_qe_nonce'], $_POST['efya_qe_linkedin'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['efya_qe_nonce'] ) ), 'efya_qe' ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		update_post_meta( $post_id, '_efya_linkedin', esc_url_raw( wp_unslash( $_POST['efya_qe_linkedin'] ) ) );
+		efya_bust_cache();
+	}
 );

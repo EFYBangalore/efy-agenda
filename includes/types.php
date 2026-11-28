@@ -60,11 +60,12 @@ function efya_register_types() {
 		'efya_speaker',
 		array(
 			'labels'       => array(
-				'name'               => 'Speakers',
+				'name'               => 'Speakers & Advisors',
+				'menu_name'          => 'Speakers & Advisors',
 				'singular_name'      => 'Speaker',
 				'add_new_item'       => 'Add speaker',
 				'edit_item'          => 'Edit speaker',
-				'all_items'          => 'Speakers',
+				'all_items'          => 'Speakers & Advisors',
 				'featured_image'     => 'Speaker photo',
 				'set_featured_image' => 'Set speaker photo',
 			),
