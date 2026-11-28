@@ -1,0 +1,18 @@
+/* EFY Speakers grid: matches the "Featured speakers" section on the EFY Expo homepages. Inherits the theme font. */
+.efys{--efys-cols:6;max-width:1180px;margin:0 auto}
+.efys *{box-sizing:border-box}
+.efys-title{text-align:center;margin:0 0 24px}
+.efys-grid{display:grid;grid-template-columns:repeat(var(--efys-cols),minmax(0,1fr));gap:16px}
+.efys-card{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:18px 10px 16px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.efys-link{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;width:100%}
+a.efys-link:hover .efys-name{text-decoration:underline}
+.efys-photo{width:135px;height:135px;max-width:100%;aspect-ratio:1;object-fit:cover;display:block;margin:0 auto 12px;background:#eef1f3}
+.efys-circle .efys-photo{border-radius:50%}
+.efys-square .efys-photo{border-radius:0}
+.efys-initials{display:grid;place-items:center;font-size:40px;font-weight:700;color:#fff;background:#00728a}
+.efys-name{display:block;font-size:15px;font-weight:600;line-height:1.3;color:#000}
+.efys-role{display:block;font-size:12px;font-weight:300;line-height:1.4;color:#222;margin-top:4px}
+.efys-li{display:inline-grid;place-items:center;width:28px;height:28px;margin-top:10px;background:#0a66c2;color:#fff;border-radius:3px}
+.efys-li:hover{background:#004182;color:#fff}
+@media(max-width:1024px){.efys-grid{grid-template-columns:repeat(min(var(--efys-cols),4),minmax(0,1fr))}}
+@media(max-width:700px){.efys-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.efys-photo{width:110px;height:110px}}

@@ -41,6 +41,9 @@ function efya_page_help() {
 			<li>Place the schedule on any page with the shortcode <code>[efy_agenda event="gujarat-2026"]</code>. In Elementor, use the Shortcode widget.</li>
 		</ol>
 		<p>Shortcode options: <code>hero="no"</code> hides the black header with logo (use it when the page already has the site header and a title), <code>heading="..."</code> overrides the heading.</p>
+		<h2>Speaker grid</h2>
+		<p><code>[efy_speakers event="gujarat-2026" title="Featured speakers"]</code> shows every speaker in the event's published sessions, with photo, name, designation and company. It updates whenever sessions or speakers change. Clicking a speaker opens their session on the agenda page (set the event's Agenda page URL).</p>
+		<p>Options: <code>include="all"</code> also shows speakers ticked for the event who have no session (delegates, advisors); <code>order="agenda"</code> (default, by first session), <code>order="name"</code> or <code>order="manual"</code> (the Order box on each speaker, lowest first); <code>columns="6"</code>; <code>shape="square"</code> for square photos; <code>link="no"</code> to turn off links.</p>
 		<p>Test live mode before the event by adding <code>?efya_now=2026-12-04T12:05</code> to the page URL (logged-in editors only).</p>
 	</div>
 	<?php

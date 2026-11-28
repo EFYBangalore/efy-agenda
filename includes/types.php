@@ -72,7 +72,7 @@ function efya_register_types() {
 			'show_ui'      => true,
 			'show_in_menu' => $menu,
 			'show_in_rest' => false,
-			'supports'     => array( 'title', 'thumbnail' ),
+			'supports'     => array( 'title', 'thumbnail', 'page-attributes' ),
 		)
 	);
 

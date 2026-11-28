@@ -2,7 +2,7 @@
 /**
  * Plugin Name: EFY Agenda
  * Description: Mobile-first conference schedule for EFY Expos. Enter sessions and speakers in WP admin, place with [efy_agenda event="slug"].
- * Version: 1.3.1
+ * Version: 1.4.0
  * Author: EFY Group
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EFYA_VER', '1.3.1' );
+define( 'EFYA_VER', '1.4.0' );
 define( 'EFYA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EFYA_URL', plugin_dir_url( __FILE__ ) );
 
@@ -23,6 +23,7 @@ require_once EFYA_DIR . 'includes/admin.php';
 require_once EFYA_DIR . 'includes/data.php';
 require_once EFYA_DIR . 'includes/shortcode.php';
 require_once EFYA_DIR . 'includes/tools.php';
+require_once EFYA_DIR . 'includes/speakers.php';
 
 /*
  * Updates from GitHub (EFYBangalore/efy-agenda, branch main).

@@ -1,0 +1,163 @@
+<?php
+/**
+ * [efy_speakers event="gujarat-2026" include="sessions|all" order="agenda|name|manual" title="..." columns="6" shape="circle|square" link="yes|no"]
+ *
+ * A speaker grid built from the same Speakers and Sessions as the schedule, so it changes whenever the agenda does.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		wp_register_style( 'efya-speakers', EFYA_URL . 'assets/speakers.css', array(), EFYA_VER );
+	}
+);
+add_action( 'elementor/preview/enqueue_styles', function () { wp_enqueue_style( 'efya-speakers' ); } );
+
+add_shortcode( 'efy_speakers', 'efya_speakers_shortcode' );
+function efya_speakers_shortcode( $atts ) {
+	$a = shortcode_atts(
+		array(
+			'event'   => '',
+			'include' => 'sessions',
+			'order'   => 'agenda',
+			'title'   => '',
+			'columns' => '6',
+			'shape'   => 'circle',
+			'link'    => 'yes',
+		),
+		$atts,
+		'efy_speakers'
+	);
+	if ( ! $a['event'] ) {
+		$first      = get_terms( array( 'taxonomy' => 'efya_event', 'number' => 1, 'hide_empty' => false ) );
+		$a['event'] = ( ! is_wp_error( $first ) && $first ) ? $first[0]->slug : '';
+	}
+	$slug = sanitize_title( $a['event'] );
+	$d    = efya_get_data( $slug );
+	if ( ! $d ) {
+		return current_user_can( 'edit_posts' ) ? '<p><b>EFY Speakers:</b> event "' . esc_html( $a['event'] ) . '" not found.</p>' : '';
+	}
+
+	// Speakers in published sessions, with the first session each appears in (agenda order).
+	$people = array();
+	$rank   = 0;
+	foreach ( $d['sessions'] as $s ) {
+		if ( 'break' === $s['type'] ) {
+			continue;
+		}
+		foreach ( array_merge( $s['moderator'] ? array( $s['moderator'] ) : array(), $s['speakers'] ) as $key ) {
+			if ( isset( $people[ $key ] ) || empty( $d['speakers'][ $key ] ) ) {
+				continue;
+			}
+			$people[ $key ]            = $d['speakers'][ $key ];
+			$people[ $key ]['session'] = $s['id'];
+			$people[ $key ]['rank']    = $rank++;
+		}
+	}
+
+	// include="all": also speakers tagged with this event who have no session (delegates, advisors).
+	if ( 'all' === $a['include'] ) {
+		$term  = get_term_by( 'slug', $slug, 'efya_event' );
+		$extra = get_posts(
+			array(
+				'post_type'   => 'efya_speaker',
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $term->term_id ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+		// Speakers whose sessions were unpublished (cancelled, moved to Draft) stay out.
+		$in_any = array();
+		$all    = get_posts(
+			array(
+				'post_type'   => 'efya_session',
+				'post_status' => array( 'draft', 'pending', 'private', 'future' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+				'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $term->term_id ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+		foreach ( $all as $sid ) {
+			foreach ( array_merge( explode( ',', (string) get_post_meta( $sid, '_efya_speakers', true ) ), array( get_post_meta( $sid, '_efya_moderator', true ) ) ) as $x ) {
+				if ( (int) $x ) {
+					$in_any[ (int) $x ] = true;
+				}
+			}
+		}
+		foreach ( $extra as $p ) {
+			$key = 'sp' . $p->ID;
+			if ( isset( $people[ $key ] ) || isset( $in_any[ $p->ID ] ) ) {
+				continue;
+			}
+			$people[ $key ] = array(
+				'id'          => $key,
+				'name'        => html_entity_decode( $p->post_title, ENT_QUOTES, 'UTF-8' ),
+				'designation' => (string) get_post_meta( $p->ID, '_efya_designation', true ),
+				'company'     => (string) get_post_meta( $p->ID, '_efya_company', true ),
+				'photo'       => efya_speaker_photo( $p->ID ),
+				'linkedin'    => (string) get_post_meta( $p->ID, '_efya_linkedin', true ),
+				'session'     => '',
+				'rank'        => 100000 + $rank++,
+			);
+		}
+	}
+
+	if ( ! $people ) {
+		return current_user_can( 'edit_posts' ) ? '<p><b>EFY Speakers:</b> no speakers for this event yet.</p>' : '';
+	}
+
+	$people = array_values( $people );
+	if ( 'name' === $a['order'] ) {
+		usort( $people, function ( $x, $y ) { return strcasecmp( efya_sort_name( $x['name'] ), efya_sort_name( $y['name'] ) ); } );
+	} elseif ( 'manual' === $a['order'] ) {
+		foreach ( $people as &$p ) {
+			$p['menu'] = (int) get_post_field( 'menu_order', (int) substr( $p['id'], 2 ) );
+		}
+		unset( $p );
+		usort( $people, function ( $x, $y ) { return ( $x['menu'] <=> $y['menu'] ) ?: ( $x['rank'] <=> $y['rank'] ); } );
+	} else {
+		usort( $people, function ( $x, $y ) { return $x['rank'] <=> $y['rank']; } );
+	}
+
+	wp_enqueue_style( 'efya-speakers' );
+	$base = $d['event']['url'];
+	$cols = max( 2, min( 8, (int) $a['columns'] ) );
+	$link = ! in_array( strtolower( $a['link'] ), array( 'no', '0', 'false', 'off' ), true ) && $base;
+	$out  = '<div class="efys efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) . '" style="--efys-cols:' . $cols . '">';
+	if ( $a['title'] ) {
+		$out .= '<h2 class="efys-title">' . esc_html( $a['title'] ) . '</h2>';
+	}
+	$out .= '<div class="efys-grid">';
+	foreach ( $people as $p ) {
+		$role  = trim( $p['designation'] . ( $p['designation'] && $p['company'] ? ', ' : '' ) . $p['company'] );
+		$photo = $p['photo']
+			? '<img class="efys-photo" src="' . esc_url( $p['photo'] ) . '" alt="' . esc_attr( $p['name'] ) . '" loading="lazy" width="135" height="135">'
+			: '<span class="efys-photo efys-initials" aria-hidden="true">' . esc_html( efya_initials( $p['name'] ) ) . '</span>';
+		$inner = $photo . '<span class="efys-name">' . esc_html( $p['name'] ) . '</span>' . ( $role ? '<span class="efys-role">' . esc_html( $role ) . '</span>' : '' );
+		if ( $link && $p['session'] ) {
+			$inner = '<a class="efys-link" href="' . esc_url( $base . '#s-' . $p['session'] ) . '" aria-label="' . esc_attr( $p['name'] . ': view session' ) . '">' . $inner . '</a>';
+		} else {
+			$inner = '<div class="efys-link">' . $inner . '</div>';
+		}
+		$li   = $p['linkedin'] ? '<a class="efys-li" href="' . esc_url( $p['linkedin'] ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $p['name'] . ' on LinkedIn' ) . '"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg></a>' : '';
+		$out .= '<div class="efys-card">' . $inner . $li . '</div>';
+	}
+	return $out . '</div></div>';
+}
+
+function efya_initials( $name ) {
+	$n     = preg_replace( '/^(Shri|Smt|Mr|Ms|Mrs|Dr|Prof|Professor)\.?\s+/i', '', $name );
+	$parts = array_values( array_filter( preg_split( '/[\s.]+/', $n ) ) );
+	$i     = '';
+	foreach ( array_slice( $parts, 0, 2 ) as $w ) {
+		$i .= mb_substr( $w, 0, 1 );
+	}
+	return mb_strtoupper( $i );
+}
+
+function efya_sort_name( $name ) {
+	return preg_replace( '/^(Shri|Smt|Mr|Ms|Mrs|Dr|Prof|Professor)\.?\s+/i', '', $name );
+}
