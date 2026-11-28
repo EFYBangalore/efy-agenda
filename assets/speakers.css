@@ -1,7 +1,9 @@
 /* EFY Speakers grid: matches the "Featured speakers" section on the EFY Expo homepages. Inherits the theme font. */
 .efys{--efys-cols:6;max-width:1180px;margin:0 auto}
 .efys *{box-sizing:border-box}
-.efys-title{text-align:center;margin:0 0 24px}
+.efys{margin-bottom:40px}
+.efys .efys-title{background:#a3e0ba;color:#101010;font-family:"Open Sans",inherit,sans-serif;font-size:30px;font-weight:700;line-height:1.2;text-align:center;padding:10px 16px;margin:0 0 24px;letter-spacing:normal;text-transform:none}
+@media(max-width:700px){.efys .efys-title{font-size:20px;padding:10px 12px}}
 .efys-grid{display:grid;grid-template-columns:repeat(var(--efys-cols),minmax(0,1fr));gap:16px}
 .efys-card{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:18px 10px 16px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .efys-link{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:inherit;width:100%}

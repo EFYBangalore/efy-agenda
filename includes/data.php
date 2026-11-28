@@ -93,8 +93,19 @@ function efya_get_data( $slug ) {
 		);
 	}
 
+	$adv_ids = get_posts(
+		array(
+			'post_type'   => 'efya_speaker',
+			'post_status' => 'publish',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'meta_key'    => '_efya_advisory', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_value'  => '1', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $term->term_id ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
 	$speakers = array();
-	foreach ( array_unique( $spk_ids ) as $sid ) {
+	foreach ( array_unique( array_merge( $spk_ids, $adv_ids ) ) as $sid ) {
 		$sp = get_post( $sid );
 		if ( ! $sp || 'efya_speaker' !== $sp->post_type || 'trash' === $sp->post_status ) {
 			continue;
@@ -107,6 +118,8 @@ function efya_get_data( $slug ) {
 			'photo'       => efya_speaker_photo( $sid ),
 			'linkedin'    => (string) get_post_meta( $sid, '_efya_linkedin', true ),
 			'bio'         => (string) get_post_meta( $sid, '_efya_bio', true ),
+			'advisory'    => '1' === get_post_meta( $sid, '_efya_advisory', true ),
+			'order'       => (int) $sp->menu_order,
 		);
 	}
 	uasort( $halls, function ( $a, $b ) { return $a['order'] <=> $b['order']; } );

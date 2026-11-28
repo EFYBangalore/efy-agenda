@@ -183,8 +183,12 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 				'linkedin'    => $p['linkedin'] ?? '',
 				'photo_url'   => $p['photo'] ?? '',
 				'bio'         => $p['bio'] ?? '',
+				'advisory'    => empty( $p['advisory'] ) ? '' : '1',
 			)
 		);
+		if ( isset( $p['order'] ) ) {
+			wp_update_post( array( 'ID' => $pid, 'menu_order' => (int) $p['order'] ) );
+		}
 		wp_set_object_terms( $pid, $eid, 'efya_event', true );
 		if ( $sideload && ! empty( $p['photo'] ) && ! has_post_thumbnail( $pid ) ) {
 			$att = media_sideload_image( $p['photo'], $pid, $p['name'], 'id' );

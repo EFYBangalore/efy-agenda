@@ -44,6 +44,8 @@ function efya_page_help() {
 		<h2>Speaker grid</h2>
 		<p><code>[efy_speakers event="gujarat-2026" title="Featured speakers"]</code> shows every speaker in the event's published sessions, with photo, name, designation and company. It updates whenever sessions or speakers change. Clicking a speaker opens their session on the agenda page (set the event's Agenda page URL).</p>
 		<p>Options: <code>include="all"</code> also shows speakers ticked for the event who have no session (delegates, advisors); <code>order="agenda"</code> (default, by first session), <code>order="name"</code> or <code>order="manual"</code> (the Order box on each speaker, lowest first); <code>columns="6"</code>; <code>shape="square"</code> for square photos; <code>link="no"</code> to turn off links.</p>
+		<h2>Advisory Council</h2>
+		<p><code>[efy_advisors event="gujarat-2026" title="Advisory Council"]</code> shows speakers ticked "Member of the Advisory Council" and ticked for the event, ordered by their Order box. LinkedIn buttons show here (add <code>linkedin="no"</code> to hide). The speaker grid hides LinkedIn unless you add <code>linkedin="yes"</code>.</p>
 		<p>Test live mode before the event by adding <code>?efya_now=2026-12-04T12:05</code> to the page URL (logged-in editors only).</p>
 	</div>
 	<?php
@@ -167,6 +169,8 @@ function efya_speaker_box( $post ) {
 		<input type="url" id="efya_li" name="efya[linkedin]" value="<?php echo esc_attr( efya_m( $post->ID, 'linkedin' ) ); ?>">
 		<label for="efya_ph">Photo URL</label>
 		<div><input type="url" id="efya_ph" name="efya[photo_url]" value="<?php echo esc_attr( efya_m( $post->ID, 'photo_url' ) ); ?>"><p class="efya-help">Only if you do not set a Speaker photo in the sidebar. The sidebar photo wins. No photo? An initials avatar is shown.</p></div>
+		<label for="efya_adv">Advisory Council</label>
+		<div><label><input type="checkbox" id="efya_adv" name="efya[advisory]" value="1" <?php checked( efya_m( $post->ID, 'advisory' ), '1' ); ?>> Member of the Advisory Council</label><p class="efya-help">Shown in the [efy_advisors] block. Tick the event in the sidebar too. Use the Order box (Page Attributes) to set their position, lowest first.</p></div>
 		<label for="efya_bio">Bio</label>
 		<textarea id="efya_bio" name="efya[bio]" rows="10"><?php echo esc_textarea( efya_m( $post->ID, 'bio' ) ); ?></textarea>
 	</div>
@@ -226,6 +230,7 @@ function efya_save_speaker_meta( $id, $in ) {
 	update_post_meta( $id, '_efya_linkedin', esc_url_raw( $in['linkedin'] ?? '' ) );
 	update_post_meta( $id, '_efya_photo_url', esc_url_raw( $in['photo_url'] ?? '' ) );
 	update_post_meta( $id, '_efya_bio', sanitize_textarea_field( $in['bio'] ?? '' ) );
+	update_post_meta( $id, '_efya_advisory', empty( $in['advisory'] ) ? '' : '1' );
 }
 
 /* ---------- Cache busting ---------- */
