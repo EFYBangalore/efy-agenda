@@ -1,0 +1,19 @@
+=== EFY Agenda ===
+Contributors: efygroup
+Tags: agenda, schedule, conference, event
+Requires at least: 6.2
+Tested up to: 6.8
+Requires PHP: 7.4
+Stable tag: 1.3.0
+License: GPLv2 or later
+
+Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
+
+== Changelog ==
+
+= 1.3.0 =
+* Updates now come from GitHub (EFYBangalore/efy-agenda).
+* Removed bundled Gujarat data; import an event JSON file instead.
+
+= 1.2.6 =
+* Schedule renders inside the Elementor editor preview.
