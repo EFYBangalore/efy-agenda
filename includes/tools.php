@@ -33,13 +33,21 @@ function efya_page_settings() {
 	}
 	$s = efya_settings();
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended
-	$msg = isset( $_GET['efya_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['efya_msg'] ) ) : '';
+	$msg     = isset( $_GET['efya_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['efya_msg'] ) ) : '';
+	$err     = isset( $_GET['efya_err'] ) ? sanitize_text_field( wp_unslash( $_GET['efya_err'] ) ) : '';
+	$preview = isset( $_GET['efya_preview'] ) ? sanitize_key( wp_unslash( $_GET['efya_preview'] ) ) : '';
 	// phpcs:enable
 	$events = get_terms( array( 'taxonomy' => 'efya_event', 'hide_empty' => false ) );
 	?>
 	<div class="wrap">
 		<h1>EFY Agenda: settings &amp; import</h1>
 		<?php if ( $msg ) : ?><div class="notice notice-success"><p><?php echo esc_html( $msg ); ?></p></div><?php endif; ?>
+		<?php if ( $err ) : ?><div class="notice notice-error"><p><?php echo esc_html( $err ); ?></p></div><?php endif; ?>
+		<?php
+		if ( $preview ) {
+			efya_import_preview_panel( $preview );
+		}
+		?>
 		<?php efya_shortcode_help( $events ); ?>
 
 		<h2>Look and behaviour</h2>
@@ -57,16 +65,17 @@ function efya_page_settings() {
 		<hr>
 		<h2>Import</h2>
 		<p>Creates or updates the event, halls, tracks, speakers and sessions. Existing items are matched by speaker name and session slug, so importing twice does not duplicate.</p>
+		<p>Nothing changes when you upload. You first see a preview that checks the file and lists what will be created, updated or moved to Draft, then you confirm.</p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
-			<?php wp_nonce_field( 'efya_import' ); ?>
-			<input type="hidden" name="action" value="efya_import">
+			<?php wp_nonce_field( 'efya_import_preview' ); ?>
+			<input type="hidden" name="action" value="efya_import_preview">
 			<table class="form-table">
 				<tr><th>JSON file</th><td><input type="file" name="file" accept=".json,application/json" required> <span class="description">An event file, for example one exported from another site with Export below.</span></td></tr>
 				<tr><th>Event slug</th><td><input type="text" name="slug" value="" placeholder="gujarat-2026" required> <span class="description">Used in the shortcode.</span></td></tr>
 				<tr><th>Photos</th><td><label><input type="checkbox" name="sideload" value="1"> Copy speaker photos into the Media Library (slower; otherwise photo URLs are linked)</label></td></tr>
 				<tr><th>Status</th><td><label><input type="checkbox" name="draft_tba" value="1"> Import sessions titled "To Be Announced" as Draft (leave unticked to show them)</label></td></tr>
 			</table>
-			<?php submit_button( 'Import', 'primary' ); ?>
+			<?php submit_button( 'Preview import', 'primary' ); ?>
 		</form>
 
 		<hr>
@@ -104,23 +113,390 @@ function efya_handle_export() {
 	exit;
 }
 
+/*
+ * Import runs in two steps. Uploading only reads and checks the file and shows a preview
+ * (problems, plus what will be created, updated or moved to Draft). The file waits in a
+ * transient for an hour; "Import now" on the preview runs the real import.
+ */
+add_action( 'admin_post_efya_import_preview', 'efya_handle_import_preview' );
+function efya_handle_import_preview() {
+	if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'efya_import_preview' ) ) {
+		wp_die( 'Not allowed' );
+	}
+	$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) );
+	$job  = array(
+		'user'      => get_current_user_id(),
+		'file'      => sanitize_file_name( wp_unslash( $_FILES['file']['name'] ?? '' ) ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		'slug'      => $slug ? $slug : 'event',
+		'sideload'  => ! empty( $_POST['sideload'] ),
+		'draft_tba' => ! empty( $_POST['draft_tba'] ),
+		'data'      => null,
+		'error'     => '',
+	);
+	$up   = isset( $_FILES['file']['error'] ) ? (int) $_FILES['file']['error'] : UPLOAD_ERR_NO_FILE;
+	if ( in_array( $up, array( UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE ), true ) ) {
+		$job['error'] = 'The file is larger than this site allows for uploads (' . size_format( wp_max_upload_size() ) . ').';
+	} elseif ( UPLOAD_ERR_OK !== $up || empty( $_FILES['file']['tmp_name'] ) ) {
+		$job['error'] = 'No file was uploaded. Choose a JSON file and try again.';
+	} else {
+		$raw = (string) file_get_contents( $_FILES['file']['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.Security.ValidatedSanitizedInput
+		$raw = preg_replace( '/^\xEF\xBB\xBF/', '', $raw ); // Byte order mark some editors add.
+		$d   = json_decode( $raw, true );
+		if ( null === $d && JSON_ERROR_NONE !== json_last_error() ) {
+			$job['error'] = 'This file is not valid JSON (' . json_last_error_msg() . '). Look for a missing comma, quote or bracket, or export the file again.';
+		} elseif ( ! is_array( $d ) ) {
+			$job['error'] = 'This file is JSON but not an EFY Agenda event file.';
+		} else {
+			$job['data'] = $d;
+		}
+	}
+	$token = strtolower( wp_generate_password( 20, false ) );
+	set_transient( 'efya_imp_' . $token, $job, HOUR_IN_SECONDS );
+	wp_safe_redirect( admin_url( 'admin.php?page=efya-settings&efya_preview=' . $token ) );
+	exit;
+}
+
 add_action( 'admin_post_efya_import', 'efya_handle_import' );
 function efya_handle_import() {
 	if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'efya_import' ) ) {
 		wp_die( 'Not allowed' );
 	}
-	if ( empty( $_FILES['file']['tmp_name'] ) ) {
-		wp_die( 'No file uploaded.' );
+	$token = sanitize_key( wp_unslash( $_POST['token'] ?? '' ) );
+	$job   = $token ? get_transient( 'efya_imp_' . $token ) : false;
+	$back  = admin_url( 'admin.php?page=efya-settings' );
+	if ( ! $job || (int) $job['user'] !== get_current_user_id() ) {
+		wp_safe_redirect( $back . '&efya_err=' . rawurlencode( 'This preview has expired or was already imported. Upload the file again.' ) );
+		exit;
 	}
-	$raw = file_get_contents( $_FILES['file']['tmp_name'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions,WordPress.Security.ValidatedSanitizedInput
-	$d = json_decode( (string) $raw, true );
-	if ( ! is_array( $d ) || empty( $d['sessions'] ) ) {
-		wp_die( 'That file is not a valid EFY Agenda JSON.' );
+	$chk = $job['data'] ? efya_import_check( $job['data'] ) : array( 'errors' => array( 'x' ) );
+	if ( $chk['errors'] ) {
+		wp_safe_redirect( $back . '&efya_preview=' . $token );
+		exit;
 	}
-	$slug = sanitize_title( wp_unslash( $_POST['slug'] ?? '' ) );
-	$res  = efya_import( $d, $slug ? $slug : 'event', ! empty( $_POST['sideload'] ), ! empty( $_POST['draft_tba'] ) );
-	wp_safe_redirect( admin_url( 'admin.php?page=efya-settings&efya_msg=' . rawurlencode( $res ) ) );
+	delete_transient( 'efya_imp_' . $token );
+	$res = efya_import( $job['data'], $job['slug'], $job['sideload'], $job['draft_tba'] );
+	wp_safe_redirect( $back . '&efya_msg=' . rawurlencode( $res ) );
 	exit;
+}
+
+/** The existing speaker an import would update, matched by name (as efya_import() does). */
+function efya_find_speaker( $name ) {
+	$p = get_posts( array( 'post_type' => 'efya_speaker', 'title' => $name, 'post_status' => 'any', 'numberposts' => 1 ) );
+	return $p ? $p[0] : null;
+}
+
+/** The existing session an import would update, matched by slug (as efya_import() does). */
+function efya_find_session( $name, $eid ) {
+	$p = get_posts(
+		array(
+			'post_type'   => 'efya_session',
+			'name'        => $name,
+			'post_status' => 'any',
+			'numberposts' => 1,
+			'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $eid ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	return $p ? $p[0] : null;
+}
+
+/**
+ * Checks an import file without changing anything.
+ * Errors block the import (the data would be wrong or lost). Warnings are shown but the import can go ahead.
+ */
+function efya_import_check( $d ) {
+	$err   = array();
+	$warn  = array();
+	$types = efya_session_types();
+	$q     = function ( $v ) {
+		return '"' . ( is_scalar( $v ) ? (string) $v : wp_json_encode( $v ) ) . '"';
+	};
+
+	foreach ( array( 'event', 'halls', 'tracks', 'speakers' ) as $k ) {
+		if ( isset( $d[ $k ] ) && ! is_array( $d[ $k ] ) ) {
+			$err[] = sprintf( '"%s" is a single value. It should be a list (or, for "event", a group of fields).', $k );
+			$d[ $k ] = array();
+		}
+	}
+	if ( empty( $d['sessions'] ) || ! is_array( $d['sessions'] ) ) {
+		$err[] = 'The file has no "sessions" list, so it does not look like an EFY Agenda event file.';
+		$d['sessions'] = array();
+	}
+	$e = $d['event'] ?? array();
+	if ( empty( $e['name'] ) ) {
+		$warn[] = 'The event has no name. If the event is new, its slug will be used as its name.';
+	}
+	if ( ! empty( $e['utcOffset'] ) && ! preg_match( '/^[+-]\d{2}:\d{2}$/', (string) $e['utcOffset'] ) ) {
+		$warn[] = 'The event utcOffset ' . $q( $e['utcOffset'] ) . ' should look like +05:30. "Live now" may show the wrong sessions.';
+	}
+
+	$ids = array();
+	foreach ( array( 'halls' => 'Hall', 'tracks' => 'Track' ) as $list => $label ) {
+		$ids[ $list ] = array();
+		foreach ( array_values( (array) ( $d[ $list ] ?? array() ) ) as $i => $h ) {
+			$where = $label . ' ' . ( $i + 1 );
+			if ( ! is_array( $h ) || empty( $h['id'] ) || ! is_scalar( $h['id'] ) ) {
+				$err[] = $where . ' has no id.';
+				continue;
+			}
+			$where .= ' (' . $h['id'] . ')';
+			if ( isset( $ids[ $list ][ $h['id'] ] ) ) {
+				$warn[] = $where . ' appears twice. The second one wins.';
+			}
+			$ids[ $list ][ $h['id'] ] = true;
+			if ( empty( $h['name'] ) ) {
+				$warn[] = $where . ' has no name. It will be named "' . $h['id'] . '".';
+			}
+			if ( ! empty( $h['color'] ) && ! sanitize_hex_color( (string) $h['color'] ) ) {
+				$warn[] = $where . ' colour ' . $q( $h['color'] ) . ' is not a colour code like #ed1c24, so it will have no colour.';
+			}
+		}
+	}
+
+	$speakers = (array) ( $d['speakers'] ?? array() );
+	$names    = array();
+	foreach ( $speakers as $key => $p ) {
+		$name = is_array( $p ) ? trim( (string) ( $p['name'] ?? '' ) ) : '';
+		if ( '' === $name ) {
+			$err[] = 'Speaker "' . $key . '" has no name.';
+			continue;
+		}
+		$lc = strtolower( $name );
+		if ( isset( $names[ $lc ] ) ) {
+			$warn[] = 'Speakers "' . $names[ $lc ] . '" and "' . $key . '" are both named ' . $name . '. They will be merged into one speaker.';
+		} else {
+			$names[ $lc ] = $key;
+		}
+	}
+
+	$seen = array();
+	foreach ( array_values( $d['sessions'] ) as $i => $s ) {
+		$where = 'Session ' . ( $i + 1 );
+		if ( ! is_array( $s ) ) {
+			$err[] = $where . ' is not a group of fields.';
+			continue;
+		}
+		if ( empty( $s['id'] ) || ! is_scalar( $s['id'] ) ) {
+			$err[] = $where . ( empty( $s['title'] ) ? '' : ' ("' . $s['title'] . '")' ) . ' has no id.';
+		} else {
+			$where .= ' (' . $s['id'] . ')';
+			$slug   = sanitize_title( $s['id'] );
+			if ( isset( $seen[ $slug ] ) ) {
+				$err[] = $where . ' has the same id as session ' . $seen[ $slug ] . '. Each session needs its own id.';
+			} else {
+				$seen[ $slug ] = $i + 1;
+			}
+		}
+		$title = $s['title'] ?? '';
+		if ( ! is_scalar( $title ) || '' === trim( (string) $title ) ) {
+			$err[] = $where . ' has no title.';
+		}
+		$date = $s['date'] ?? '';
+		if ( '' === $date ) {
+			$err[] = $where . ' has no date.';
+		} elseif ( ! is_string( $date ) || ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+			$err[] = $where . ' date ' . $q( $date ) . ' is not a real date written as YYYY-MM-DD, for example 2026-12-03.';
+		}
+		$times = array();
+		foreach ( array( 'start', 'end' ) as $k ) {
+			$t = $s[ $k ] ?? '';
+			if ( '' === $t ) {
+				$err[] = $where . ' has no ' . $k . ' time.';
+			} elseif ( ! is_string( $t ) || '' === efya_clean_time( $t ) ) {
+				$err[] = $where . ' ' . $k . ' time ' . $q( $t ) . ' should be 24-hour HH:MM, for example 14:30.';
+			} else {
+				$times[ $k ] = $t;
+			}
+		}
+		if ( 2 === count( $times ) && $times['end'] <= $times['start'] ) {
+			$err[] = $where . ' ends (' . $times['end'] . ') before or when it starts (' . $times['start'] . ').';
+		}
+		$type = $s['type'] ?? '';
+		if ( '' === $type ) {
+			$warn[] = $where . ' has no type. It will be shown as a talk.';
+		} elseif ( ! is_string( $type ) || ! isset( $types[ $type ] ) ) {
+			$warn[] = $where . ' type ' . $q( $type ) . ' is not one of ' . implode( ', ', array_keys( $types ) ) . '. It will be shown as a talk.';
+		}
+		$hall = $s['hall'] ?? '';
+		if ( '' !== $hall && ( ! is_scalar( $hall ) || ! isset( $ids['halls'][ $hall ] ) ) ) {
+			$warn[] = $where . ' hall ' . $q( $hall ) . ' is not in the halls list, so the session will have no hall.';
+		} elseif ( '' === $hall && 'break' !== $type ) {
+			$warn[] = $where . ' has no hall. Only breaks are meant to have no hall (they show in every hall).';
+		}
+		$track = $s['track'] ?? '';
+		if ( '' !== $track && ( ! is_scalar( $track ) || ! isset( $ids['tracks'][ $track ] ) ) ) {
+			$warn[] = $where . ' track ' . $q( $track ) . ' is not in the tracks list, so the session will have no track.';
+		}
+		$list = $s['speakers'] ?? array();
+		if ( ! is_array( $list ) ) {
+			$err[] = $where . ' "speakers" should be a list, like ["asha-rao", "vikram-shah"].';
+			$list = array();
+		}
+		foreach ( $list as $k ) {
+			if ( ! is_scalar( $k ) || ! isset( $speakers[ $k ] ) ) {
+				$warn[] = $where . ' speaker ' . $q( $k ) . ' is not in the speakers list and will be left out.';
+			}
+		}
+		$mod = $s['moderator'] ?? '';
+		if ( '' !== $mod && ( ! is_scalar( $mod ) || ! isset( $speakers[ $mod ] ) ) ) {
+			$warn[] = $where . ' moderator ' . $q( $mod ) . ' is not in the speakers list and will be left out.';
+		}
+	}
+	return array( 'errors' => $err, 'warnings' => $warn );
+}
+
+/** What efya_import() would do with this (already checked) file. Read-only. */
+function efya_import_plan( $d, $slug, $draft_tba ) {
+	$term = get_term_by( 'slug', $slug, 'efya_event' );
+	$eid  = $term ? (int) $term->term_id : 0;
+	$plan = array(
+		'event'    => array( 'new' => ! $term, 'name' => $term ? $term->name : ( $d['event']['name'] ?? $slug ) ),
+		'halls'    => array( 'new' => array(), 'update' => array() ),
+		'tracks'   => array( 'new' => array(), 'update' => array() ),
+		'speakers' => array( 'new' => array(), 'update' => array() ),
+		'sessions' => array( 'new' => array(), 'update' => array() ),
+		'tba'      => 0,
+		'moved'    => array(),
+		'to_draft' => array(),
+	);
+	foreach ( array( 'halls' => 'efya_hall', 'tracks' => 'efya_track' ) as $list => $tax ) {
+		foreach ( (array) ( $d[ $list ] ?? array() ) as $h ) {
+			$name = empty( $h['name'] ) ? $h['id'] : $h['name'];
+			$plan[ $list ][ get_term_by( 'slug', sanitize_title( $h['id'] ), $tax ) ? 'update' : 'new' ][] = $name;
+		}
+	}
+	foreach ( (array) ( $d['speakers'] ?? array() ) as $p ) {
+		$plan['speakers'][ efya_find_speaker( $p['name'] ) ? 'update' : 'new' ][] = $p['name'];
+	}
+	$seen = array();
+	foreach ( $d['sessions'] as $s ) {
+		$label = $s['title'] . ' (' . $s['date'] . ' ' . $s['start'] . ')';
+		$found = efya_find_session( sanitize_title( $s['id'] ), $eid );
+		if ( $found ) {
+			$seen[]                       = (int) $found->ID;
+			$plan['sessions']['update'][] = $label;
+			$in                           = wp_get_object_terms( $found->ID, 'efya_event', array( 'fields' => 'slugs' ) );
+			if ( ! is_wp_error( $in ) && $in && ! in_array( $slug, $in, true ) ) {
+				$plan['moved'][] = $label . ', now in ' . implode( ', ', $in );
+			}
+		} else {
+			$plan['sessions']['new'][] = $label;
+		}
+		if ( $draft_tba && false !== stripos( $s['title'], 'to be announced' ) ) {
+			$plan['tba']++;
+		}
+	}
+	foreach ( efya_import_leftovers( $eid, $seen ) as $oid ) {
+		$plan['to_draft'][] = get_the_title( $oid ) . ' (' . get_post_meta( $oid, '_efya_date', true ) . ' ' . get_post_meta( $oid, '_efya_start', true ) . ')';
+	}
+	return $plan;
+}
+
+/** A list of messages, the first 40 shown and the rest folded away. */
+function efya_preview_list( $items ) {
+	echo '<ul class="efya-pv-list">';
+	foreach ( array_slice( $items, 0, 40 ) as $m ) {
+		echo '<li>' . esc_html( $m ) . '</li>';
+	}
+	echo '</ul>';
+	if ( count( $items ) > 40 ) {
+		echo '<details><summary>' . esc_html( sprintf( 'Show %d more', count( $items ) - 40 ) ) . '</summary><ul class="efya-pv-list">';
+		foreach ( array_slice( $items, 40 ) as $m ) {
+			echo '<li>' . esc_html( $m ) . '</li>';
+		}
+		echo '</ul></details>';
+	}
+}
+
+/** The preview shown at the top of Settings & Import after a file is uploaded. */
+function efya_import_preview_panel( $token ) {
+	$job = get_transient( 'efya_imp_' . $token );
+	if ( ! $job || (int) $job['user'] !== get_current_user_id() ) {
+		echo '<div class="notice notice-warning"><p>This preview has expired or was already imported. Upload the file again.</p></div>';
+		return;
+	}
+	?>
+	<style>
+		.efya-pv{background:#fff;border:1px solid #c3c4c7;padding:16px 20px;margin:16px 0 24px;max-width:1000px}
+		.efya-pv h2{margin-top:0}
+		.efya-pv .notice{margin:12px 0}
+		.efya-pv-list{list-style:disc;margin:6px 0 6px 20px;max-height:none}
+		.efya-pv table{border-collapse:collapse;width:100%;margin:8px 0 12px}
+		.efya-pv td{padding:8px 10px;border-top:1px solid #f0f0f1;vertical-align:top}
+		.efya-pv td:first-child{font-weight:600;white-space:nowrap;width:150px}
+		.efya-pv details summary{cursor:pointer;color:#2271b1}
+	</style>
+	<div class="efya-pv" id="efya-preview">
+		<h2>Import preview<?php echo $job['file'] ? ': ' . esc_html( $job['file'] ) : ''; ?></h2>
+		<?php
+		if ( $job['error'] ) {
+			echo '<div class="notice notice-error inline"><p><b>Nothing was imported.</b> ' . esc_html( $job['error'] ) . '</p></div></div>';
+			return;
+		}
+		$chk = efya_import_check( $job['data'] );
+		if ( $chk['errors'] ) {
+			echo '<div class="notice notice-error inline"><p><b>Nothing was imported. Fix ' . ( 1 === count( $chk['errors'] ) ? 'this problem' : 'these ' . count( $chk['errors'] ) . ' problems' ) . ' in the file, then upload it again.</b></p>';
+			efya_preview_list( $chk['errors'] );
+			echo '</div>';
+		}
+		if ( $chk['warnings'] ) {
+			echo '<div class="notice notice-warning inline"><p><b>Check ' . ( 1 === count( $chk['warnings'] ) ? 'this' : 'these ' . count( $chk['warnings'] ) . ' points' ) . '.</b> The import can still go ahead.</p>';
+			efya_preview_list( $chk['warnings'] );
+			echo '</div>';
+		}
+		if ( $chk['errors'] ) {
+			echo '</div>';
+			return;
+		}
+		$plan = efya_import_plan( $job['data'], $job['slug'], $job['draft_tba'] );
+		$row  = function ( $label, $summary, $items = array(), $open = false ) {
+			echo '<tr><td>' . esc_html( $label ) . '</td><td>' . esc_html( $summary );
+			if ( $items ) {
+				echo '<details' . ( $open ? ' open' : '' ) . '><summary>Show list</summary>';
+				efya_preview_list( $items );
+				echo '</details>';
+			}
+			echo '</td></tr>';
+		};
+		$both = function ( $p ) {
+			$out = array();
+			foreach ( $p['new'] as $n ) {
+				$out[] = 'New: ' . $n;
+			}
+			foreach ( $p['update'] as $n ) {
+				$out[] = 'Update: ' . $n;
+			}
+			return $out;
+		};
+		$nu   = function ( $p ) {
+			return sprintf( '%d new, %d updated', count( $p['new'] ), count( $p['update'] ) );
+		};
+		if ( $plan['moved'] ) {
+			echo '<div class="notice notice-error inline"><p><b>' . esc_html( sprintf( 1 === count( $plan['moved'] ) ? '%d session in this file has the same id as a session in another event on this site.' : '%d sessions in this file have the same id as sessions in another event on this site.', count( $plan['moved'] ) ) ) . '</b> Importing will move them out of that event and into ' . esc_html( $job['slug'] ) . '. To keep both events, give the sessions in this file new ids.</p>';
+			efya_preview_list( $plan['moved'] );
+			echo '</div>';
+		}
+		?>
+		<p>Nothing has changed yet. This is what <b>Import now</b> will do:</p>
+		<table>
+			<?php
+			$row( 'Event', ( $plan['event']['new'] ? 'Create ' : 'Update ' ) . $plan['event']['name'] . ' (' . $job['slug'] . ')' );
+			$row( 'Halls', $nu( $plan['halls'] ), $both( $plan['halls'] ) );
+			$row( 'Tracks', $nu( $plan['tracks'] ), $both( $plan['tracks'] ) );
+			$row( 'Speakers', $nu( $plan['speakers'] ), $both( $plan['speakers'] ) );
+			$row( 'Sessions', $nu( $plan['sessions'] ) . ( $plan['tba'] ? sprintf( '. %d titled "To Be Announced" will be saved as Draft.', $plan['tba'] ) : '' ), $both( $plan['sessions'] ) );
+			$row( 'Moved to Draft', $plan['to_draft'] ? sprintf( 1 === count( $plan['to_draft'] ) ? '%d session on the site is not in this file and will be hidden (moved to Draft, not deleted).' : '%d sessions on the site are not in this file and will be hidden (moved to Draft, not deleted).', count( $plan['to_draft'] ) ) : 'None. Every published session of this event is in the file.', $plan['to_draft'], true );
+			$row( 'Photos', $job['sideload'] ? 'Copied into the Media Library' : 'Linked from their URLs' );
+			?>
+		</table>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'efya_import' ); ?>
+			<input type="hidden" name="action" value="efya_import">
+			<input type="hidden" name="token" value="<?php echo esc_attr( $token ); ?>">
+			<?php submit_button( 'Import now', 'primary', 'submit', false ); ?>
+			<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=efya-settings' ) ); ?>">Cancel</a>
+		</form>
+	</div>
+	<?php
 }
 
 function efya_term( $tax, $slug, $name ) {
@@ -151,13 +527,19 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 	}
 	$halls = array();
 	foreach ( $d['halls'] ?? array() as $h ) {
-		$halls[ $h['id'] ] = efya_term( 'efya_hall', sanitize_title( $h['id'] ), $h['name'] );
+		if ( ! is_array( $h ) || empty( $h['id'] ) ) {
+			continue;
+		}
+		$halls[ $h['id'] ] = efya_term( 'efya_hall', sanitize_title( $h['id'] ), empty( $h['name'] ) ? $h['id'] : $h['name'] );
 		update_term_meta( $halls[ $h['id'] ], 'efya_color', sanitize_hex_color( $h['color'] ?? '' ) );
 		update_term_meta( $halls[ $h['id'] ], 'efya_show_name', empty( $h['showName'] ) ? '' : '1' );
 	}
 	$tracks = array();
 	foreach ( $d['tracks'] ?? array() as $t ) {
-		$tracks[ $t['id'] ] = efya_term( 'efya_track', sanitize_title( $t['id'] ), $t['name'] );
+		if ( ! is_array( $t ) || empty( $t['id'] ) ) {
+			continue;
+		}
+		$tracks[ $t['id'] ] = efya_term( 'efya_track', sanitize_title( $t['id'] ), empty( $t['name'] ) ? $t['id'] : $t['name'] );
 		if ( ! empty( $t['color'] ) ) {
 			update_term_meta( $tracks[ $t['id'] ], 'efya_color', sanitize_hex_color( $t['color'] ) );
 		}
@@ -170,8 +552,11 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 	$spk = array();
 	$ns  = 0;
 	foreach ( $d['speakers'] ?? array() as $key => $p ) {
-		$existing = get_posts( array( 'post_type' => 'efya_speaker', 'title' => $p['name'], 'post_status' => 'any', 'numberposts' => 1 ) );
-		$pid      = $existing ? $existing[0]->ID : wp_insert_post( array( 'post_type' => 'efya_speaker', 'post_status' => 'publish', 'post_title' => sanitize_text_field( $p['name'] ) ) );
+		if ( ! is_array( $p ) || '' === trim( (string) ( $p['name'] ?? '' ) ) ) {
+			continue;
+		}
+		$existing = efya_find_speaker( $p['name'] );
+		$pid      = $existing ? $existing->ID : wp_insert_post( array( 'post_type' => 'efya_speaker', 'post_status' => 'publish', 'post_title' => sanitize_text_field( $p['name'] ) ) );
 		if ( ! $pid || is_wp_error( $pid ) ) {
 			continue;
 		}
@@ -202,20 +587,16 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 	$nsess = 0;
 	$seen  = array();
 	foreach ( $d['sessions'] as $s ) {
-		$name  = sanitize_title( $s['id'] );
-		$found = get_posts(
-			array(
-				'post_type'   => 'efya_session',
-				'name'        => $name,
-				'post_status' => 'any',
-				'numberposts' => 1,
-				'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $eid ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
-			)
-		);
-		$status = ( $draft_tba && false !== stripos( $s['title'], 'to be announced' ) ) ? 'draft' : 'publish';
-		$arr    = array( 'post_type' => 'efya_session', 'post_title' => sanitize_text_field( $s['title'] ), 'post_name' => $name, 'post_status' => $status );
+		if ( ! is_array( $s ) || empty( $s['id'] ) ) {
+			continue;
+		}
+		$name   = sanitize_title( $s['id'] );
+		$found  = efya_find_session( $name, $eid );
+		$title  = (string) ( $s['title'] ?? '' );
+		$status = ( $draft_tba && false !== stripos( $title, 'to be announced' ) ) ? 'draft' : 'publish';
+		$arr    = array( 'post_type' => 'efya_session', 'post_title' => sanitize_text_field( $title ), 'post_name' => $name, 'post_status' => $status );
 		if ( $found ) {
-			$arr['ID'] = $found[0]->ID;
+			$arr['ID'] = $found->ID;
 		}
 		$pid = wp_insert_post( $arr );
 		if ( ! $pid || is_wp_error( $pid ) ) {
@@ -224,7 +605,7 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 		$seen[] = (int) $pid;
 		$nsess++;
 		$ids = array();
-		foreach ( $s['speakers'] ?? array() as $k ) {
+		foreach ( (array) ( $s['speakers'] ?? array() ) as $k ) {
 			if ( isset( $spk[ $k ] ) ) {
 				$ids[] = $spk[ $k ];
 			}
@@ -232,10 +613,10 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 		efya_save_session_meta(
 			$pid,
 			array(
-				'date'      => $s['date'],
-				'start'     => $s['start'],
-				'end'       => $s['end'],
-				'type'      => $s['type'],
+				'date'      => $s['date'] ?? '',
+				'start'     => $s['start'] ?? '',
+				'end'       => $s['end'] ?? '',
+				'type'      => $s['type'] ?? '',
 				'speakers'  => implode( ',', $ids ),
 				'moderator' => ( ! empty( $s['moderator'] ) && isset( $spk[ $s['moderator'] ] ) ) ? $spk[ $s['moderator'] ] : 0,
 				'abstract'  => $s['abstract'] ?? '',
@@ -251,7 +632,20 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 		wp_set_object_terms( $pid, ( ! empty( $s['track'] ) && isset( $tracks[ $s['track'] ] ) ) ? array( $tracks[ $s['track'] ] ) : array(), 'efya_track' );
 	}
 	// Sessions of this event that are no longer in the file (cancelled or replaced) are moved to Draft, never deleted.
-	$old = get_posts(
+	$old = efya_import_leftovers( $eid, $seen );
+	foreach ( $old as $oid ) {
+		wp_update_post( array( 'ID' => $oid, 'post_status' => 'draft' ) );
+	}
+	efya_bust_cache();
+	return sprintf( 'Imported %d sessions and %d speakers (%d new). %d old sessions not in the file were moved to Draft. Use the shortcode [efy_agenda event="%s"].', $nsess, count( $spk ), $ns, count( $old ), $slug );
+}
+
+/** Published sessions of the event that are not in $seen (these get moved to Draft). */
+function efya_import_leftovers( $eid, $seen ) {
+	if ( ! $eid ) {
+		return array();
+	}
+	return get_posts(
 		array(
 			'post_type'   => 'efya_session',
 			'post_status' => 'publish',
@@ -261,11 +655,6 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 			'tax_query'   => array( array( 'taxonomy' => 'efya_event', 'field' => 'term_id', 'terms' => $eid ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
 		)
 	);
-	foreach ( $old as $oid ) {
-		wp_update_post( array( 'ID' => $oid, 'post_status' => 'draft' ) );
-	}
-	efya_bust_cache();
-	return sprintf( 'Imported %d sessions and %d speakers (%d new). %d old sessions not in the file were moved to Draft. Use the shortcode [efy_agenda event="%s"].', $nsess, count( $spk ), $ns, count( $old ), $slug );
 }
 
 /** "Shortcodes for this site" panel at the top of Settings & Import. */
