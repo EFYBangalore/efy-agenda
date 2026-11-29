@@ -6,7 +6,7 @@ Conference schedule, speaker grid and Advisory Council blocks for EFY Group's ex
 
 - Every site checks this repo's `main` branch for updates (Plugin Update Checker, `lib/plugin-update-checker`). Most sites have auto-updates on, so **a push to `main` goes live on every site within about 12 hours.**
 - **Never push to `main` without Dilin's explicit OK.** Never push during an event week (for example 3–5 Dec 2026 for Gujarat) unless he asks for that specific change.
-- Work on a branch; merge to `main` only when approved.
+- **Always work on a new branch** named `<tool>/<short-description>` (for example `claude/advisor-order` or `codex/search-fix`), push it, and open a pull request with a plain-English summary and what you tested. Never commit directly to `main`; Dilin merges pull requests when he approves them. `main` is protected on GitHub, so direct pushes are refused anyway.
 - A release must bump the version in **three** places: the `Version:` header and `EFYA_VER` in `efy-agenda.php`, and `Stable tag:` in `readme.txt`. Add a changelog entry in `readme.txt`. Sites only see an update when the header version is higher.
 - The repo is public. **Never commit event data** (speaker bios, phone numbers, emails, real agenda JSON). Only `examples/sample-event.json`, which is fictional.
 
