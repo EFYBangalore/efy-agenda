@@ -114,7 +114,8 @@ EFYA_URL="$URL" php "$SITE/efya-setup.php"
 # 5. Start the server.
 stop_server
 : > "$SITE/wp-content/debug.log"
-nohup php -S "localhost:${PORT}" -t "$SITE" > "$SITE/server.log" 2>&1 < /dev/null &
+# setsid keeps the server running after the calling shell exits.
+$(command -v setsid || true) nohup php -S "localhost:${PORT}" -t "$SITE" > "$SITE/server.log" 2>&1 < /dev/null &
 disown || true
 sleep 1
 code="$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$URL/schedule/" || true)"
