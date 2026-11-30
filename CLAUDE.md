@@ -34,7 +34,7 @@ Import matches speakers by name and sessions by slug within the event, so re-imp
 
 ## Behaviour worth knowing
 
-- Desktop: conference halls share the left column in time order; halls flagged `showName` (Workshop Hall) sit in a parallel right column on every day.
+- Multi-track days: each track is its own block (all its sessions, then the next track). Desktop: conference tracks stacked in the left column; halls flagged `showName` (Workshop Hall) in a parallel right column. Phone: conference tracks first, Workshop Hall last.
 - Lanes are labelled by track name, except halls flagged `showName`.
 - URL hashes: `#s-<session-id>` opens a session; `#p-<speaker-id>` opens the speaker view (profile + all their sessions). Speaker cards link to `#p-`.
 - Live mode: "Live now / Up next" uses the event's UTC offset. Editors can preview with `?efya_now=2026-12-04T12:05`.

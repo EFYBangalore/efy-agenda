@@ -185,18 +185,26 @@
       var dayS = S.filter(function (s) { return s.date === st.day; });
       h += banner();
       h += '<div class="efya-head"><h2>' + esc(dayLabel(st.day, 1)) + '</h2></div>';
-      if (multi && st.hall === 'all' && wide(2)) {
-        // Desktop: conference halls share the left column (in time order); halls flagged showName (Workshop Hall) sit in a parallel column on the right.
+      // Each track (hall lane) is listed as its own block: all sessions of one track, then the next.
+      function laneGroup(id, compact, withShared) {
+        var L = dayS.filter(function (s) { return s.hall === id || (withShared && !s.hall); });
+        if (!L.some(function (s) { return s.type !== 'break'; })) return '';
+        return '<section class="efya-group"><div class="efya-colh" style="--c:' + lane(id, st.day).color + '">' + esc(lane(id, st.day).name) + '</div><div class="efya-list">' + L.map(function (s) { return card(s, false, compact); }).join('') + '</div></section>';
+      }
+      if (multi && st.hall === 'all') {
         var side = hs.filter(function (id) { return (halls[id] || {}).showName; }), main = hs.filter(function (id) { return side.indexOf(id) < 0; });
-        var groups = side.length && main.length ? [main].concat(side.map(function (id) { return [id]; })) : hs.map(function (id) { return [id]; });
-        h += '<div class="efya-cols n' + Math.min(groups.length, 3) + '">' + groups.map(function (g) {
-          var L = dayS.filter(function (s) { return g.indexOf(s.hall) >= 0 || !s.hall; });
-          var head = g.map(function (id) { return '<span style="--c:' + lane(id, st.day).color + '">' + esc(lane(id, st.day).name) + '</span>'; }).join('');
-          return '<section><div class="efya-colh' + (g.length > 1 ? ' multi' : '') + '" style="--c:' + lane(g[0], st.day).color + '">' + head + '</div><div class="efya-list">' + L.map(function (s) { return card(s, g.length > 1, true); }).join('') + '</div></section>';
-        }).join('') + '</div>';
+        if (wide(2) && side.length && main.length) {
+          // Desktop: conference tracks stacked one after another on the left; Workshop Hall (showName) in a parallel column on the right.
+          h += '<div class="efya-cols n2"><div>' + main.map(function (id) { return laneGroup(id, true, true); }).join('') + '</div><div>' + side.map(function (id) { return laneGroup(id, true, true); }).join('') + '</div></div>';
+        } else if (wide(hs.length)) {
+          h += '<div class="efya-cols n' + Math.min(hs.length, 3) + '">' + hs.map(function (id) { return '<div>' + laneGroup(id, true, true) + '</div>'; }).join('') + '</div>';
+        } else {
+          // Phone and narrow screens: one track after another, conference tracks first, Workshop Hall last.
+          h += main.concat(side).map(function (id) { return laneGroup(id, false, side.indexOf(id) < 0); }).join('');
+        }
       } else {
         var L = dayS.filter(function (s) { return st.hall === 'all' || s.hall === st.hall || !s.hall; });
-        h += '<div class="efya-list">' + L.map(function (s) { return card(s, multi && st.hall === 'all'); }).join('') + '</div>';
+        h += '<div class="efya-list">' + L.map(function (s) { return card(s, false); }).join('') + '</div>';
       }
       $main.innerHTML = h;
     }
