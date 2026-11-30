@@ -36,6 +36,8 @@ Import matches speakers by name and sessions by slug within the event, so re-imp
 
 - Multi-track days: each track is its own block (all its sessions, then the next track). Desktop: conference tracks stacked in the left column; halls flagged `showName` (Workshop Hall) in a parallel right column. Phone: conference tracks first, Workshop Hall last.
 - Lanes are labelled by track name, except halls flagged `showName`.
+- Cards always show the hall (pin icon) and a "Details" link. Under a track heading, cards are drawn plain (grey border) and indented; the heading carries the track colour. In ungrouped views (search, My agenda, speaker view) cards keep a coloured top line.
+- A one-time tip about stars shows above the day's list until dismissed or until the first star (localStorage `efya:<event>:hint`).
 - URL hashes: `#s-<session-id>` opens a session; `#p-<speaker-id>` opens the speaker view (profile + all their sessions). Speaker cards link to `#p-`.
 - Live mode: "Live now / Up next" uses the event's UTC offset. Editors can preview with `?efya_now=2026-12-04T12:05`.
 - Themes (Elementor) style `button` and `a:hover` globally. Keep the "Theme guards" block at the end of `agenda.css`, and prefix new rules with `.efya`.

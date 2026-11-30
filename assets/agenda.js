@@ -8,6 +8,7 @@
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     li: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg>'
   };
   var TYPE = { keynote: 'Keynote', panel: 'Panel discussion', workshop: 'Workshop', inaugural: 'Inaugural', talk: 'Talk', fireside: 'Fireside chat' };
@@ -114,8 +115,10 @@
       if (had) { var i = $tools.querySelector('input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     }
 
-    function card(s, showHall, compact) {
-      if (s.type === 'break') return '<div class="efya-row' + (compact ? ' compact' : '') + '"><div class="efya-t"><b>' + t12(s.start, 1) + '</b></div><div class="efya-break">' + esc(s.title) + (showHall && s.hall && sessLabel(s) ? ' (' + esc(sessLabel(s)) + ')' : '') + ' · ' + t12(s.start) + ' to ' + t12(s.end) + '</div></div>';
+    // grouped: the card sits under a track heading, so it is drawn plain and indented (the heading carries the colour).
+    function card(s, showHall, compact, grouped) {
+      var rowCls = 'efya-row' + (compact ? ' compact' : '') + (grouped ? ' grouped' : '');
+      if (s.type === 'break') return '<div class="' + rowCls + '"><div class="efya-t"><b>' + t12(s.start, 1) + '</b></div><div class="efya-break">' + esc(s.title) + (showHall && s.hall && sessLabel(s) ? ' (' + esc(sessLabel(s)) + ')' : '') + ' · ' + t12(s.start) + ' to ' + t12(s.end) + '</div></div>';
       var ps = people(s), n = now(), live = liveOf(s), past = n >= s.t1;
       var who = '';
       if (ps.length && ps.length <= 2) {
@@ -124,12 +127,13 @@
         var mod = s.moderator && SP[s.moderator];
         who = '<div class="efya-stack">' + ps.slice(0, 6).map(av).join('') + '</div><div class="efya-names">' + (mod ? '<b>Chair:</b> ' + esc(mod.name) + '<br>' : '') + esc(ps.filter(function (p) { return p !== mod; }).map(function (p) { return p.name; }).join(', ')) + '</div>';
       }
-      return '<div class="efya-row' + (compact ? ' compact' : '') + '"><div class="efya-t"><b>' + t12(s.start, 1) + '</b><span>to ' + t12(s.end).replace(/ [AP]M$/, '') + '</span></div>' +
-        '<article class="efya-card' + (live ? ' live' : past && !O.noDim ? ' past' : '') + '" style="--c:' + hallColor(s) + '" id="efya-' + esc(s.id) + '">' +
+      var room = (halls[s.hall] || {}).name || '', track = sessLabel(s);
+      return '<div class="' + rowCls + '"><div class="efya-t"><b>' + t12(s.start, 1) + '</b><span>to ' + t12(s.end).replace(/ [AP]M$/, '') + '</span></div>' +
+        '<article class="efya-card' + (grouped ? ' plain' : '') + (live ? ' live' : past && !O.noDim ? ' past' : '') + '" style="--c:' + hallColor(s) + '" id="efya-' + esc(s.id) + '">' +
         '<button class="efya-open" data-open="' + esc(s.id) + '" aria-label="' + esc(s.title) + ', details">' +
-        '<div class="efya-tags">' + (compact ? '<span class="efya-tag time">' + t12(s.start) + ' to ' + t12(s.end) + '</span>' : '') + (live ? '<span class="efya-tag live">Live now</span>' : '') + (s.type !== 'talk' ? '<span class="efya-tag type-' + esc(s.type) + '">' + esc(TYPE[s.type] || s.type) + '</span>' : '') +
-        (showHall && sessLabel(s) ? '<span class="efya-tag hall">' + esc(sessLabel(s)) + '</span>' : '') + (s.price ? '<span class="efya-tag price">' + esc(s.price) + '</span>' : '') + '</div>' +
-        '<h3>' + esc(s.title) + '</h3>' + who + '</button>' +
+        '<div class="efya-tags">' + (compact ? '<span class="efya-tag time">' + t12(s.start) + ' to ' + t12(s.end) + '</span>' : '') + (room ? '<span class="efya-tag room">' + IC.pin + esc(room) + '</span>' : '') + (live ? '<span class="efya-tag live">Live now</span>' : '') + (s.type !== 'talk' ? '<span class="efya-tag type-' + esc(s.type) + '">' + esc(TYPE[s.type] || s.type) + '</span>' : '') +
+        (showHall && track && track !== room ? '<span class="efya-tag hall">' + esc(track) + '</span>' : '') + (s.price ? '<span class="efya-tag price">' + esc(s.price) + '</span>' : '') + '</div>' +
+        '<h3>' + esc(s.title) + '</h3>' + who + '<span class="efya-details">Details<span aria-hidden="true"> \u203a</span></span></button>' +
         '<button class="efya-star" data-star="' + esc(s.id) + '" aria-pressed="' + isStar(s.id) + '" aria-label="Add to my agenda">' + IC.star + '</button></article></div>';
     }
 
@@ -184,12 +188,13 @@
       if (st.hall !== 'all' && hs.indexOf(st.hall) < 0) st.hall = 'all';
       var dayS = S.filter(function (s) { return s.date === st.day; });
       h += banner();
+      if (!st.stars.length && !store(key + ':hint')) h += '<div class="efya-hint" role="note">' + IC.star + '<span>Tap the star on a session to save it to My agenda. Tap a session for the talk details and speaker bio.</span><button type="button" class="efya-hintx" data-hintx aria-label="Dismiss tip">' + IC.x + '</button></div>';
       h += '<div class="efya-head"><h2>' + esc(dayLabel(st.day, 1)) + '</h2></div>';
       // Each track (hall lane) is listed as its own block: all sessions of one track, then the next.
       function laneGroup(id, compact, withShared) {
         var L = dayS.filter(function (s) { return s.hall === id || (withShared && !s.hall); });
         if (!L.some(function (s) { return s.type !== 'break'; })) return '';
-        return '<section class="efya-group"><div class="efya-colh" style="--c:' + lane(id, st.day).color + '">' + esc(lane(id, st.day).name) + '</div><div class="efya-list">' + L.map(function (s) { return card(s, false, compact); }).join('') + '</div></section>';
+        return '<section class="efya-group"><div class="efya-colh" style="--c:' + lane(id, st.day).color + '">' + esc(lane(id, st.day).name) + '</div><div class="efya-list">' + L.map(function (s) { return card(s, false, compact, true); }).join('') + '</div></section>';
       }
       if (multi && st.hall === 'all') {
         var side = hs.filter(function (id) { return (halls[id] || {}).showName; }), main = hs.filter(function (id) { return side.indexOf(id) < 0; });
@@ -311,7 +316,7 @@
     }
     function toggleStar(id) {
       var i = st.stars.indexOf(id);
-      if (i >= 0) st.stars.splice(i, 1); else { st.stars.push(id); toast('Added to My agenda'); }
+      if (i >= 0) st.stars.splice(i, 1); else { st.stars.push(id); store(key + ':hint', 1); toast('Added to My agenda'); }
       store(key + ':stars', st.stars); track(i >= 0 ? 'agenda_unstar' : 'agenda_star', { session_id: id });
       render();
     }
@@ -324,6 +329,7 @@
       if (t.dataset.day) { clearPerson(); st.day = t.dataset.day; st.q = ''; st.mine = false; st.hall = 'all'; render(); track('day_select', { day: st.day }); var bar = root.querySelector('.efya-bar'); if (bar.getBoundingClientRect().top < 0 || root.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' }); return; }
       if (t.dataset.hall) { st.hall = t.dataset.hall; render(); return; }
       if (t.hasAttribute('data-mine')) { clearPerson(); st.mine = !st.mine; st.q = ''; render(); return; }
+      if (t.hasAttribute('data-hintx')) { store(key + ':hint', 1); var hn = root.querySelector('.efya-hint'); if (hn) hn.remove(); return; }
       if (t.hasAttribute('data-allsched')) { clearPerson(); render(); return; }
       if (t.hasAttribute('data-more') && t.closest('.efya-person')) { var bb = t.previousElementSibling; bb.classList.toggle('full'); t.textContent = bb.classList.contains('full') ? 'Show less' : 'Read more'; return; }
       if (t.hasAttribute('data-sbtn')) { e.preventDefault(); if (st.q) { st.q = ''; st.sopen = false; render(); } else { st.sopen = !st.sopen; t.parentNode.classList.toggle('open', st.sopen); if (st.sopen) t.parentNode.querySelector('input').focus(); } return; }

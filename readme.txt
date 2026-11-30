@@ -4,12 +4,17 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv2 or later
 
 Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
 
 == Changelog ==
+
+= 1.7.2 =
+* Every session card shows its hall, and a "Details" link.
+* Track headings carry the colour; session cards under them are plain and indented.
+* One-time tip about stars and details, hidden once dismissed or after the first star.
 
 = 1.7.1 =
 * On days with more than one track, each track's sessions are listed together, one track after another, instead of mixed by time.

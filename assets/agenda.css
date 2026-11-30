@@ -139,6 +139,22 @@
 @media(prefers-reduced-motion:reduce){.efya *{transition:none!important;animation:none!important}}
 /* One block per track on multi-track days */
 .efya-group+.efya-group{margin-top:28px}
+/* Track headings vs session cards: the heading carries the colour, cards under it are plain and indented */
+.efya-group>.efya-colh{border-top:6px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff);font-family:"Space Grotesk",Inter,sans-serif;font-size:18px;font-weight:700;padding:12px 14px;margin-bottom:14px}
+.efya-row.grouped{margin-left:16px}
+.efya-card.plain{border-top:1px solid var(--line)}
+@media(max-width:600px){.efya-row.grouped{margin-left:8px}}
+/* Hall on every card, and a visible way into the details */
+.efya-tag.room{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.efya-tag.room svg{width:14px;height:14px}
+.efya-details{display:inline-block;margin-top:12px;font-size:14px;font-weight:700;color:var(--teal)}
+.efya-open:hover .efya-details,.efya-open:focus-visible .efya-details{text-decoration:underline}
+/* One-time tip about stars and details */
+.efya-hint{display:flex;align-items:center;gap:10px;border:1px dashed #9aa5b1;padding:10px 8px 10px 14px;margin:0 0 18px;font-size:14px;line-height:1.4;color:var(--ink)}
+.efya-hint>svg{color:var(--red);flex:none}
+.efya-hint span{flex:1}
+.efya .efya-hintx{border:0;background:none;width:36px;height:36px;display:grid;place-items:center;flex:none;padding:0}
+.efya .efya-hintx:hover{background:var(--soft)}
 /* Theme guards: many WordPress themes style button and a:hover globally. */
 .efya button{text-transform:none;letter-spacing:normal;box-shadow:none;line-height:inherit;font-weight:inherit;min-width:0}
 .efya .efya-day:hover,.efya .efya-day:focus{background:var(--soft);color:var(--ink)}
