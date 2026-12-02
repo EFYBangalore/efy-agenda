@@ -663,7 +663,7 @@ function efya_shortcode_help( $events ) {
 	$rows  = array(
 		array( 'Schedule', 'Put on the schedule page (for example /schedule/). Use an Elementor Shortcode widget.', '[efy_agenda event="%s" hero="no"]' ),
 		array( 'Advisory Council', 'Homepage, above the speakers. Shows speakers ticked "Member of the Advisory Council".', '[efy_advisors event="%s" title="Advisory Council"]' ),
-		array( 'Speakers', 'Homepage. Every speaker in a published session; tapping one opens their session on the schedule page.', '[efy_speakers event="%s" title="FEATURED SPEAKERS"]' ),
+		array( 'Speakers', 'Homepage. Every speaker in a published session; tapping one opens their profile and sessions on the schedule page.', '[efy_speakers event="%s" title="FEATURED SPEAKERS"]' ),
 	);
 	?>
 	<style>

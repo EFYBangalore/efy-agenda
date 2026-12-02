@@ -4,12 +4,16 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.7.2
+Stable tag: 1.7.3
 License: GPLv2 or later
 
 Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
 
 == Changelog ==
+
+= 1.7.3 =
+* Speaker and Advisory Council grids show a short line under the heading: "Tap a speaker to see their profile and where to meet them." and "Tap a name to see their profile." It reads "Click" on computers with a mouse. Change it with hint="..." or hide it with hint="".
+* Advisory Council cards open the advisor profile on the schedule page even when they have no session. Their profile no longer shows "0 sessions".
 
 = 1.7.2 =
 * Every session card shows its hall, and a "Details" link.
