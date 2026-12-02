@@ -164,7 +164,7 @@
         h += '<div class="efya-person">' + av(P) + '<div><h2>' + esc(P.name) + '</h2>' + (role(P) ? '<div class="efya-prole">' + esc(role(P)) + '</div>' : '') +
           (P.bio ? '<div class="efya-bio">' + esc(P.bio) + '</div><button class="efya-more" data-more hidden>Read more</button>' : '') +
           (P.linkedin ? '<div><a class="efya-btn" style="margin-top:10px" href="' + esc(P.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
-        h += '<div class="efya-head"><h2>' + (mineS.length === 1 ? '1 session' : mineS.length + ' sessions') + '</h2><button class="efya-btn" data-allsched>See full schedule</button></div>';
+        h += '<div class="efya-head">' + (mineS.length ? '<h2>' + (mineS.length === 1 ? '1 session' : mineS.length + ' sessions') + '</h2>' : '') + '<button class="efya-btn" data-allsched>See full schedule</button></div>';
         days.forEach(function (d) {
           var L = mineS.filter(function (s) { return s.date === d; });
           if (L.length) h += '<div class="efya-dayh">' + esc(dayLabel(d, 1)) + '</div><div class="efya-list">' + L.map(function (s) { return card(s, true); }).join('') + '</div>';
