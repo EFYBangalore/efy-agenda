@@ -4,6 +4,12 @@
 .efys{margin-bottom:40px}
 .efys .efys-title{background:#a3e0ba;color:#101010;font-family:"Open Sans",inherit,sans-serif;font-size:30px;font-weight:700;line-height:1.2;text-align:center;padding:10px 16px;margin:0 0 24px;letter-spacing:normal;text-transform:none}
 @media(max-width:700px){.efys .efys-title{font-size:20px;padding:10px 12px}}
+/* Line under the heading: "Tap a speaker to see ..." */
+.efys .efys-hint{font-size:14px;line-height:1.45;color:#444;text-align:center;margin:0 auto 20px;padding:0 16px;max-width:640px}
+.efys .efys-title+.efys-hint{margin-top:-12px}
+.efys .efys-click{display:none}
+@media(hover:hover) and (pointer:fine){.efys .efys-tap{display:none}.efys .efys-click{display:inline}}
+@media(max-width:700px){.efys .efys-hint{font-size:13px;margin-bottom:16px}.efys .efys-title+.efys-hint{margin-top:-14px}}
 /* Flex rather than grid so a short last row is centred */
 .efys-grid{--c:var(--efys-cols);--g:16px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}
 .efys-grid>.efys-card{flex:0 0 calc((100% - (var(--c) - 1) * var(--g)) / var(--c));min-width:0}
