@@ -1,15 +1,24 @@
-=== EFY Agenda ===
+=== EFY Event Management ===
 Contributors: efygroup
 Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.7.4
+Stable tag: 1.8.0
 License: GPLv2 or later
 
-Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
+Conference schedule, speakers, Advisory Council and sponsor logos for EFY Expos. Entered in WP admin and shown with shortcodes such as [efy_agenda event="slug" hero="no"] and [efy_sponsors event="slug"].
 
 == Changelog ==
+
+= 1.8.0 =
+* Plugin renamed to "EFY Event Management" (name in the Plugins list and the admin menu). Folder, shortcodes and settings are unchanged, so updates and existing pages keep working.
+* New [efy_sponsors event="slug"] block for the "Sponsors & Exhibitors" section of the 2027 homepages. Logos are added under Sponsors & Exhibitors (name, logo, website, event, section, order).
+* Sponsor sections (Platinum Sponsor, Registration Partner, Exhibitors, Media Partners, or any new tier) each have a style, a logo width, a label colour and a position. "Box with label" shows each logo in a bordered box with the section name on a coloured label; "Logo grid" shows a heading and equal tiles with a short last row centred. The logo width sets the tier size: for example a 400 px box for Platinum and a 280 px box (30% smaller) for Registration Partner.
+* An empty grid section can show a "To be announced" box with a link (for example "Exhibit with us").
+* Shortcode options: title="..." adds the homepage heading with the castle icon; section="..." shows only some sections; empty="no" hides the "To be announced" boxes; font="theme".
+* Import and export include sponsorSections and sponsors. Sponsors are matched by name within the event, so re-importing updates them. A file with only sponsors leaves sessions alone.
+* Test site script: a second run on an existing site no longer stops with an error.
 
 = 1.7.4 =
 * New layout="frame" option for [efy_speakers] and [efy_advisors]: square photo in a black frame with an offset outline (red and blue in turn), name and role left-aligned below, as in the Advisors block on the 2027 homepages. The LinkedIn icon sits under the outline's bottom-right corner. The whole card opens the profile. Default layout is unchanged.

@@ -82,5 +82,16 @@
    "abstract": "What the workshop covers.", "takeaways": "Build a thing\nTake it home",
    "note": "Bring a laptop.", "price": "Rs. 2,499", "link": "https://example.com/workshops", "linkLabel": "Book workshop"
   }
+ ],
+ "sponsorSections": [
+  {"id": "platinum-sponsor", "name": "Platinum Sponsor", "style": "box", "width": 400, "color": "#ED1C24", "order": 10},
+  {"id": "registration-partner", "name": "Registration Partner", "style": "box", "width": 280, "color": "#000000", "order": 20},
+  {"id": "exhibitors", "name": "Exhibitors", "style": "grid", "width": 150, "order": 30,
+   "emptyText": "Exhibitors: to be announced soon.", "emptyLabel": "Want your brand here? Exhibit with us", "emptyLink": "https://example.com/exhibit"},
+  {"id": "media-partners", "name": "Media Partners", "style": "grid", "width": 150, "order": 40}
+ ],
+ "sponsors": [
+  {"name": "Sample Platinum Co", "section": ["platinum-sponsor"], "logo": "", "link": "https://example.com", "order": 1},
+  {"name": "Sample Media", "section": ["media-partners"], "logo": "", "link": "", "order": 1}
  ]
 }

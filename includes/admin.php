@@ -9,19 +9,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* ---------- Menu ---------- */
 add_action( 'admin_menu', 'efya_admin_menu' );
 function efya_admin_menu() {
-	add_menu_page( 'EFY Agenda', 'EFY Agenda', 'edit_posts', 'efya', 'efya_page_help', 'dashicons-calendar-alt', 26 );
+	add_menu_page( 'EFY Event Management', 'EFY Event Management', 'edit_posts', 'efya', 'efya_page_help', 'dashicons-calendar-alt', 26 );
 	add_submenu_page( 'efya', 'Events', 'Events', 'manage_categories', 'edit-tags.php?taxonomy=efya_event&post_type=efya_session' );
 	add_submenu_page( 'efya', 'Halls', 'Halls', 'manage_categories', 'edit-tags.php?taxonomy=efya_hall&post_type=efya_session' );
 	add_submenu_page( 'efya', 'Tracks', 'Tracks', 'manage_categories', 'edit-tags.php?taxonomy=efya_track&post_type=efya_session' );
+	add_submenu_page( 'efya', 'Sponsor sections', 'Sponsor sections', 'manage_categories', 'edit-tags.php?taxonomy=efya_sponsor_section&post_type=efya_sponsor' );
 	add_submenu_page( 'efya', 'Settings & Import', 'Settings & Import', 'manage_options', 'efya-settings', 'efya_page_settings' );
 }
 
-// Keep the EFY Agenda menu open on taxonomy screens.
+// Keep the EFY Event Management menu open on taxonomy screens.
 add_filter(
 	'parent_file',
 	function ( $parent ) {
 		global $current_screen;
-		if ( $current_screen && in_array( $current_screen->taxonomy, array( 'efya_event', 'efya_hall', 'efya_track' ), true ) ) {
+		if ( $current_screen && in_array( $current_screen->taxonomy, array( 'efya_event', 'efya_hall', 'efya_track', 'efya_sponsor_section' ), true ) ) {
 			return 'efya';
 		}
 		return $parent;
@@ -31,7 +32,7 @@ add_filter(
 function efya_page_help() {
 	?>
 	<div class="wrap">
-		<h1>EFY Agenda: how to use</h1>
+		<h1>EFY Event Management: how to use</h1>
 		<ol style="font-size:14px;line-height:1.8;max-width:760px">
 			<li><b>Events:</b> create one per expo (for example <code>gujarat-2026</code>) and fill in venue, registration link and agenda page URL.</li>
 			<li><b>Halls</b> and <b>Tracks:</b> add each hall (with its colour) and each conference track.</li>
@@ -46,6 +47,13 @@ function efya_page_help() {
 		<p>Options: <code>include="all"</code> also shows speakers ticked for the event who have no session (delegates, advisors); <code>order="agenda"</code> (default, by first session), <code>order="name"</code> or <code>order="manual"</code> (the Order box on each speaker, lowest first); <code>columns="6"</code>; <code>shape="square"</code> for square photos; <code>layout="frame"</code> for the 2027 homepage look (left-aligned heading with the castle icon, square photo in a black frame with an offset red or blue outline, name and role below, LinkedIn icon under the outline's corner; it uses the homepage fonts Space Grotesk and Inter when "Load fonts" is ticked under Settings &amp; Import, add <code>font="theme"</code> to use the site's fonts instead); <code>link="no"</code> to turn off links; <code>hint="..."</code> changes the line under the heading ("Tap a speaker to see their profile and where to meet them."), <code>hint=""</code> hides it.</p>
 		<h2>Advisory Council</h2>
 		<p><code>[efy_advisors event="gujarat-2026" title="Advisory Council"]</code> shows speakers ticked "Member of the Advisory Council" and ticked for the event, ordered by their Order box. LinkedIn buttons show here (add <code>linkedin="no"</code> to hide). It takes the same <code>columns</code>, <code>shape</code> and <code>layout="frame"</code> options as the speaker grid. Add <code>linkedin="no"</code> to either block to hide the buttons. Each card opens the advisor profile on the agenda page. The line under the heading ("Tap a name to see their profile.") can be changed with <code>hint="..."</code> or hidden with <code>hint=""</code>.</p>
+		<h2>Sponsors &amp; exhibitors</h2>
+		<p><code>[efy_sponsors event="pune-2027"]</code> shows the event's sponsor and exhibitor logos, section by section, as in the "Sponsors &amp; Exhibitors" block of the 2027 homepages.</p>
+		<ol style="font-size:14px;line-height:1.8;max-width:760px">
+			<li><b>Sponsor sections:</b> one per tier, for example Platinum Sponsor, Registration Partner, Exhibitors, Media Partners. Pick a style: <i>Box with label</i> (a bordered box per logo with the section name on a coloured label) or <i>Logo grid</i> (a heading and equal tiles, short last row centred). <b>Logo width</b> sets the size, so tiers can differ: a box at 400 px for Platinum, 280 px (30% smaller) for Registration Partner; tiles at 150 px for Exhibitors and Media Partners. <b>Position</b> sets the order. A grid section can show a "To be announced" box while it has no logos.</li>
+			<li><b>Sponsors &amp; Exhibitors:</b> add one per company: name as the title, Logo URL (or the Logo box in the sidebar) and website. Tick the event and the section(s). The Order box sets the position within a section.</li>
+		</ol>
+		<p>Options: <code>title="Sponsors &amp; Exhibitors of 2027"</code> adds the homepage-style heading with the castle icon (leave it out when the page already has the heading); <code>section="platinum-sponsor,registration-partner"</code> shows only those sections, in that order; <code>empty="no"</code> hides the "To be announced" boxes; <code>font="theme"</code> uses the site's fonts instead of Space Grotesk and Inter.</p>
 		<p>Test live mode before the event by adding <code>?efya_now=2026-12-04T12:05</code> to the page URL (logged-in editors only).</p>
 	</div>
 	<?php
@@ -179,7 +187,7 @@ function efya_speaker_box( $post ) {
 
 add_action( 'save_post', 'efya_save_post', 10, 2 );
 function efya_save_post( $post_id, $post ) {
-	if ( ! in_array( $post->post_type, array( 'efya_session', 'efya_speaker' ), true ) ) {
+	if ( ! in_array( $post->post_type, array( 'efya_session', 'efya_speaker', 'efya_sponsor' ), true ) ) {
 		return;
 	}
 	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
@@ -194,6 +202,8 @@ function efya_save_post( $post_id, $post ) {
 	$in = wp_unslash( $_POST['efya'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per field below.
 	if ( 'efya_session' === $post->post_type ) {
 		efya_save_session_meta( $post_id, $in );
+	} elseif ( 'efya_sponsor' === $post->post_type ) {
+		efya_save_sponsor_meta( $post_id, $in );
 	} else {
 		efya_save_speaker_meta( $post_id, $in );
 	}
@@ -239,7 +249,7 @@ function efya_bust_cache() {
 }
 function efya_is_ours_post( $post ) {
 	$post = get_post( $post );
-	return $post && in_array( $post->post_type, array( 'efya_session', 'efya_speaker' ), true );
+	return $post && in_array( $post->post_type, array( 'efya_session', 'efya_speaker', 'efya_sponsor' ), true );
 }
 add_action( 'deleted_post', function ( $id, $post = null ) { if ( $post && efya_is_ours_post( $post ) ) { efya_bust_cache(); } }, 10, 2 );
 add_action( 'trashed_post', function ( $id ) { if ( efya_is_ours_post( $id ) ) { efya_bust_cache(); } } );
@@ -365,7 +375,7 @@ add_action(
 add_action(
 	'restrict_manage_posts',
 	function ( $type ) {
-		if ( 'efya_session' !== $type && 'efya_speaker' !== $type ) {
+		if ( ! in_array( $type, array( 'efya_session', 'efya_speaker', 'efya_sponsor' ), true ) ) {
 			return;
 		}
 		$cur = isset( $_GET['efya_event'] ) ? sanitize_title( wp_unslash( $_GET['efya_event'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended

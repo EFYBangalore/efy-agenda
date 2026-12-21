@@ -92,6 +92,12 @@ if ( ! is_blog_installed() ) {
 update_option( 'permalink_structure', '/%postname%/' );
 $r = activate_plugin( 'efy-agenda/efy-agenda.php' );
 if ( is_wp_error( $r ) ) { fwrite( STDERR, $r->get_error_message() . "\n" ); exit( 1 ); }
+// Already active on a re-run: activate_plugin() then skips loading it (plugins do not load while WP_INSTALLING).
+if ( ! function_exists( 'efya_import' ) ) {
+	include_once WP_PLUGIN_DIR . '/efy-agenda/efy-agenda.php';
+	efya_register_types();
+	efya_register_sponsor_types();
+}
 wp_set_current_user( 1 );
 echo efya_import( json_decode( file_get_contents( WP_PLUGIN_DIR . '/efy-agenda/examples/sample-event.json' ), true ), 'sample', false, false ), "\n";
 $term = get_term_by( 'slug', 'sample', 'efya_event' );

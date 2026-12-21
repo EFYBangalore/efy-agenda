@@ -38,7 +38,7 @@ function efya_shortcode( $atts ) {
 	}
 	$d = efya_get_data( sanitize_title( $a['event'] ) );
 	if ( ! $d ) {
-		return current_user_can( 'edit_posts' ) ? '<p><b>EFY Agenda:</b> event "' . esc_html( $a['event'] ) . '" not found. Check the slug under EFY Agenda &rsaquo; Events.</p>' : '';
+		return current_user_can( 'edit_posts' ) ? '<p><b>EFY Agenda:</b> event "' . esc_html( $a['event'] ) . '" not found. Check the slug under EFY Event Management &rsaquo; Events.</p>' : '';
 	}
 	if ( ! $d['sessions'] ) {
 		return current_user_can( 'edit_posts' ) ? '<p><b>EFY Agenda:</b> no published sessions for this event yet.</p>' : '';
