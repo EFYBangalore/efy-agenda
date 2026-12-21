@@ -696,7 +696,7 @@ function efya_shortcode_help( $events ) {
 				<li>Open the event under EFY Agenda &rsaquo; Events and set <b>Agenda page URL</b> to the schedule page's address. Speaker cards and share links use it.</li>
 				<li>Paste the shortcodes above into the pages, then purge the page cache.</li>
 			</ol>
-			<p>Options: <code>hero="yes"</code> adds a black header with the logo to the schedule; <code>columns="5"</code> and <code>shape="square"</code> change the speaker blocks; <code>linkedin="no"</code> hides LinkedIn buttons; <code>include="all"</code> adds speakers ticked for the event who have no session; <code>order="name"</code> or <code>order="manual"</code> (each speaker's Order box) changes the order. Full details are under EFY Agenda &rsaquo; How to use.</p>
+			<p>Options: <code>hero="yes"</code> adds a black header with the logo to the schedule; <code>columns="5"</code> and <code>shape="square"</code> change the speaker blocks; <code>layout="frame"</code> shows speakers and advisors in the framed homepage style; <code>linkedin="no"</code> hides LinkedIn buttons; <code>include="all"</code> adds speakers ticked for the event who have no session; <code>order="name"</code> or <code>order="manual"</code> (each speaker's Order box) changes the order. Full details are under EFY Agenda &rsaquo; How to use.</p>
 		</details>
 	</div>
 	<?php

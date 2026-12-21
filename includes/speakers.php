@@ -1,6 +1,6 @@
 <?php
 /**
- * [efy_speakers event="gujarat-2026" include="sessions|all" order="agenda|name|manual" title="..." columns="6" shape="circle|square" link="yes|no" hint="..."]
+ * [efy_speakers event="gujarat-2026" include="sessions|all" order="agenda|name|manual" title="..." columns="6" shape="circle|square" layout="card|frame" link="yes|no" hint="..."]
  *
  * A speaker grid built from the same Speakers and Sessions as the schedule, so it changes whenever the agenda does.
  */
@@ -26,6 +26,7 @@ function efya_speakers_shortcode( $atts ) {
 			'title'   => '',
 			'columns' => '6',
 			'shape'   => 'circle',
+			'layout'  => 'card',
 			'link'    => 'yes',
 			'linkedin' => 'yes',
 			'hint'    => 'default',
@@ -138,7 +139,9 @@ function efya_people_grid( $people, $a, $base, $hint = array( '', '' ) ) {
 	$cols = max( 2, min( 8, (int) $a['columns'] ) );
 	$link = ! in_array( strtolower( $a['link'] ), $off, true ) && $base;
 	$li   = ! in_array( strtolower( $a['linkedin'] ), $off, true );
-	$out  = '<div class="efys efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) . '" style="--efys-cols:' . $cols . '">';
+	// layout="frame": square photo in a black frame with an offset red or blue outline, name and role left-aligned below (as on the 2027 homepages).
+	$frame = isset( $a['layout'] ) && 'frame' === strtolower( trim( $a['layout'] ) );
+	$out   = '<div class="efys ' . ( $frame ? 'efys-frame' : 'efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) ) . '" style="--efys-cols:' . $cols . '">';
 	if ( $a['title'] ) {
 		$out .= '<h2 class="efys-title">' . esc_html( $a['title'] ) . '</h2>';
 	}
@@ -161,20 +164,32 @@ function efya_people_grid( $people, $a, $base, $hint = array( '', '' ) ) {
 		$photo = $p['photo']
 			? '<img class="efys-photo" src="' . esc_url( $p['photo'] ) . '" alt="' . esc_attr( $p['name'] ) . '" loading="lazy" width="135" height="135">'
 			: '<span class="efys-photo efys-initials" aria-hidden="true">' . esc_html( efya_initials( $p['name'] ) ) . '</span>';
-		$inner = $photo . '<span class="efys-name">' . esc_html( $p['name'] ) . '</span>' . ( $role ? '<span class="efys-role">' . esc_html( $role ) . '</span>' : '' );
-		if ( $link && ( ! empty( $p['session'] ) || ! empty( $p['profile'] ) ) ) {
-			$inner = '<a class="efys-link" href="' . esc_url( $base . '#p-' . $p['id'] ) . '" aria-label="' . esc_attr( $p['name'] . ( empty( $p['session'] ) ? ': view profile' : ': view profile and sessions' ) ) . '">' . $inner . '</a>';
+		$text  = '<span class="efys-name">' . esc_html( $p['name'] ) . '</span>' . ( $role ? '<span class="efys-role">' . esc_html( $role ) . '</span>' : '' );
+		$href  = $link && ( ! empty( $p['session'] ) || ! empty( $p['profile'] ) ) ? $base . '#p-' . $p['id'] : '';
+		$label = $p['name'] . ( empty( $p['session'] ) ? ': view profile' : ': view profile and sessions' );
+		$icon  = ( $li && $p['linkedin'] ) ? '<a class="efys-li" href="' . esc_url( $p['linkedin'] ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $p['name'] . ' on LinkedIn' ) . '"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg></a>' : '';
+		if ( $frame ) {
+			// The LinkedIn icon sits inside the frame so it can hang under the outline's bottom-right corner.
+			// The name link is stretched over the whole card (CSS), so the photo is clickable too.
+			$name = $href
+				? '<a class="efys-link" href="' . esc_url( $href ) . '" aria-label="' . esc_attr( $label ) . '">' . $text . '</a>'
+				: '<div class="efys-link">' . $text . '</div>';
+			$out .= '<div class="efys-card' . ( $href ? ' efys-has-link' : '' ) . ( $icon ? ' efys-has-li' : '' ) . '"><div class="efys-ph">' . $photo . $icon . '</div>' . $name . '</div>';
+			continue;
+		}
+		$inner = $photo . $text;
+		if ( $href ) {
+			$inner = '<a class="efys-link" href="' . esc_url( $href ) . '" aria-label="' . esc_attr( $label ) . '">' . $inner . '</a>';
 		} else {
 			$inner = '<div class="efys-link">' . $inner . '</div>';
 		}
-		$icon = ( $li && $p['linkedin'] ) ? '<a class="efys-li" href="' . esc_url( $p['linkedin'] ) . '" target="_blank" rel="noopener" aria-label="' . esc_attr( $p['name'] . ' on LinkedIn' ) . '"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg></a>' : '';
 		$out .= '<div class="efys-card">' . $inner . $icon . '</div>';
 	}
 	return $out . '</div></div>';
 }
 
 /**
- * [efy_advisors event="gujarat-2026" title="Advisory Council" linkedin="yes" columns="6" shape="circle" hint="..."]
+ * [efy_advisors event="gujarat-2026" title="Advisory Council" linkedin="yes" columns="6" shape="circle" layout="card|frame" hint="..."]
  * Speakers ticked "Advisory Council" and ticked for the event, in Order-box order.
  */
 add_shortcode( 'efy_advisors', 'efya_advisors_shortcode' );
@@ -185,6 +200,7 @@ function efya_advisors_shortcode( $atts ) {
 			'title'    => '',
 			'columns'  => '6',
 			'shape'    => 'circle',
+			'layout'   => 'card',
 			'link'     => 'yes',
 			'linkedin' => 'yes',
 			'hint'     => 'default',

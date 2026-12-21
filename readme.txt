@@ -4,12 +4,15 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.7.3
+Stable tag: 1.7.4
 License: GPLv2 or later
 
 Mobile-first conference schedule for EFY Expos. Sessions and speakers are entered in WP admin and shown with [efy_agenda event="slug" hero="no"].
 
 == Changelog ==
+
+= 1.7.4 =
+* New layout="frame" option for [efy_speakers] and [efy_advisors]: square photo in a black frame with an offset outline (red and blue in turn), name and role left-aligned below, as in the Advisors block on the 2027 homepages. The LinkedIn icon sits under the outline's bottom-right corner. The whole card opens the profile. Default layout is unchanged.
 
 = 1.7.3 =
 * Speaker and Advisory Council grids show a short line under the heading: "Tap a speaker to see their profile and where to meet them." and "Tap a name to see their profile." It reads "Click" on computers with a mouse. Change it with hint="..." or hide it with hint="".
