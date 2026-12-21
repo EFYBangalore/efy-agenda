@@ -486,11 +486,20 @@ function efya_sponsor_import_check( $d ) {
 				$warn[] = sprintf( 'Sponsor "%s" is in section "%s", which is not in sponsorSections or on the site. It will be created as a logo grid.', $p['name'], is_scalar( $sec ) ? $sec : '?' );
 			}
 		}
+		if ( isset( $p['status'] ) && '' === efya_sponsor_import_status( $p ) ) {
+			$warn[] = sprintf( 'Sponsor "%s" has status "%s". Use "draft" or "publish"; it will be ignored.', $p['name'], is_scalar( $p['status'] ) ? $p['status'] : '?' );
+		}
 		if ( empty( $p['logo'] ) ) {
 			$warn[] = sprintf( 'Sponsor "%s" has no "logo", so its name shows as text.', $p['name'] );
 		}
 	}
 	return array( $err, $warn );
+}
+
+/** "status" of a sponsor in an import file: "draft" or "publish", or '' when the file does not set one. */
+function efya_sponsor_import_status( $p ) {
+	$v = ( is_array( $p ) && isset( $p['status'] ) && is_scalar( $p['status'] ) ) ? strtolower( trim( (string) $p['status'] ) ) : '';
+	return in_array( $v, array( 'draft', 'publish' ), true ) ? $v : '';
 }
 
 /** Adds sections and sponsors from the file to the event. Returns array( sponsors, new sponsors ). */
@@ -523,11 +532,13 @@ function efya_import_sponsors( $d, $eid, $sideload ) {
 		if ( ! is_array( $p ) || '' === trim( (string) ( $p['name'] ?? '' ) ) ) {
 			continue;
 		}
-		$found = efya_find_sponsor( $p['name'], $eid );
-		$arr   = array( 'post_type' => 'efya_sponsor', 'post_status' => 'publish', 'post_title' => sanitize_text_field( $p['name'] ) );
+		$found  = efya_find_sponsor( $p['name'], $eid );
+		$status = efya_sponsor_import_status( $p );
+		$arr    = array( 'post_type' => 'efya_sponsor', 'post_status' => $status ? $status : 'publish', 'post_title' => sanitize_text_field( $p['name'] ) );
 		if ( $found ) {
 			$arr['ID'] = $found->ID;
-			$arr['post_status'] = $found->post_status; // A sponsor moved to Draft on the site stays in Draft.
+			// Without "status" in the file, a sponsor keeps its status on the site (one moved to Draft stays in Draft).
+			$arr['post_status'] = $status ? $status : $found->post_status;
 		}
 		if ( isset( $p['order'] ) ) {
 			$arr['menu_order'] = (int) $p['order'];

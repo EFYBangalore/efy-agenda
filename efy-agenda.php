@@ -2,7 +2,7 @@
 /**
  * Plugin Name: EFY Event Management
  * Description: Conference schedule, speakers, Advisory Council and sponsor logos for EFY Expos. Enter them in WP admin and place them with shortcodes such as [efy_agenda event="slug"] and [efy_sponsors event="slug"].
- * Version: 1.8.0
+ * Version: 1.8.1
  * Author: EFY Group
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EFYA_VER', '1.8.0' );
+define( 'EFYA_VER', '1.8.1' );
 define( 'EFYA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EFYA_URL', plugin_dir_url( __FILE__ ) );
 

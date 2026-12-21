@@ -387,7 +387,8 @@ function efya_import_plan( $d, $slug, $draft_tba ) {
 		$plan['sections'][ get_term_by( 'slug', sanitize_title( $sec['id'] ), 'efya_sponsor_section' ) ? 'update' : 'new' ][] = empty( $sec['name'] ) ? $sec['id'] : $sec['name'];
 	}
 	foreach ( (array) ( $d['sponsors'] ?? array() ) as $p ) {
-		$plan['sponsors'][ efya_find_sponsor( $p['name'], $eid ) ? 'update' : 'new' ][] = $p['name'] . ( empty( $p['section'] ) ? '' : ' (' . implode( ', ', (array) $p['section'] ) . ')' );
+		$st = efya_sponsor_import_status( $p );
+		$plan['sponsors'][ efya_find_sponsor( $p['name'], $eid ) ? 'update' : 'new' ][] = $p['name'] . ( empty( $p['section'] ) ? '' : ' (' . implode( ', ', (array) $p['section'] ) . ')' ) . ( 'draft' === $st ? ', as Draft' : ( 'publish' === $st ? ', published' : '' ) );
 	}
 	$seen = array();
 	if ( empty( $d['sessions'] ) ) {
@@ -511,7 +512,8 @@ function efya_import_preview_panel( $token ) {
 			$row( 'Sessions', $nu( $plan['sessions'] ) . ( $plan['tba'] ? sprintf( '. %d titled "To Be Announced" will be saved as Draft.', $plan['tba'] ) : '' ), $both( $plan['sessions'] ) );
 			if ( ! empty( $job['data']['sponsorSections'] ) || ! empty( $job['data']['sponsors'] ) ) {
 				$row( 'Sponsor sections', $nu( $plan['sections'] ), $both( $plan['sections'] ) );
-				$row( 'Sponsors', $nu( $plan['sponsors'] ) . '. Sponsors on the site that are not in the file are left as they are.', $both( $plan['sponsors'] ) );
+				$ndraft = count( array_filter( (array) ( $job['data']['sponsors'] ?? array() ), function ( $p ) { return 'draft' === efya_sponsor_import_status( $p ); } ) );
+				$row( 'Sponsors', $nu( $plan['sponsors'] ) . ( $ndraft ? sprintf( '. %d will be saved as Draft (hidden until you publish them)', $ndraft ) : '' ) . '. Sponsors on the site that are not in the file are left as they are.', $both( $plan['sponsors'] ) );
 			}
 			$row( 'Moved to Draft', empty( $job['data']['sessions'] ) ? 'None. The file has no sessions, so sessions on the site are left as they are.' : ( $plan['to_draft'] ? sprintf( 1 === count( $plan['to_draft'] ) ? '%d session on the site is not in this file and will be hidden (moved to Draft, not deleted).' : '%d sessions on the site are not in this file and will be hidden (moved to Draft, not deleted).', count( $plan['to_draft'] ) ) : 'None. Every published session of this event is in the file.' ), $plan['to_draft'], true );
 			$row( 'Photos', $job['sideload'] ? 'Copied into the Media Library' : 'Linked from their URLs' );
