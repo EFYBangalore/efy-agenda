@@ -64,7 +64,7 @@ function efya_page_settings() {
 
 		<hr>
 		<h2>Import</h2>
-		<p>Creates or updates the event, halls, tracks, speakers and sessions. Existing items are matched by speaker name and session slug, so importing twice does not duplicate.</p>
+		<p>Creates or updates the event, halls, tracks, speakers and sessions. Existing items are matched by speaker name and session slug, so importing twice does not duplicate. A file with speakers but no sessions (for example only the Advisory Council) adds or updates those speakers and leaves the sessions alone.</p>
 		<p>Nothing changes when you upload. You first see a preview that checks the file and lists what will be created, updated or moved to Draft, then you confirm.</p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 			<?php wp_nonce_field( 'efya_import_preview' ); ?>
@@ -217,8 +217,16 @@ function efya_import_check( $d ) {
 			$d[ $k ] = array();
 		}
 	}
-	if ( empty( $d['sessions'] ) || ! is_array( $d['sessions'] ) ) {
-		$err[] = 'The file has no "sessions" list, so it does not look like an EFY Agenda event file.';
+	if ( isset( $d['sessions'] ) && ! is_array( $d['sessions'] ) ) {
+		$err[] = '"sessions" is a single value. It should be a list.';
+		$d['sessions'] = array();
+	} elseif ( empty( $d['sessions'] ) ) {
+		// A speakers-only file (for example the Advisory Council before the agenda is ready) is fine: sessions are left alone.
+		if ( empty( $d['speakers'] ) ) {
+			$err[] = 'The file has no "sessions" and no "speakers", so it does not look like an EFY Agenda event file.';
+		} else {
+			$warn[] = 'The file has no sessions. Only the speakers (and any event fields in the file) will be added or updated. Sessions already on the site are left as they are.';
+		}
 		$d['sessions'] = array();
 	}
 	$e = $d['event'] ?? array();
@@ -368,6 +376,9 @@ function efya_import_plan( $d, $slug, $draft_tba ) {
 		$plan['speakers'][ efya_find_speaker( $p['name'] ) ? 'update' : 'new' ][] = $p['name'];
 	}
 	$seen = array();
+	if ( empty( $d['sessions'] ) ) {
+		return $plan; // Speakers-only file: no session is added, changed or moved to Draft.
+	}
 	foreach ( $d['sessions'] as $s ) {
 		$label = $s['title'] . ' (' . $s['date'] . ' ' . $s['start'] . ')';
 		$found = efya_find_session( sanitize_title( $s['id'] ), $eid );
@@ -509,21 +520,27 @@ function efya_term( $tax, $slug, $name ) {
 }
 
 function efya_import( $d, $slug, $sideload, $draft_tba ) {
-	$e   = $d['event'] ?? array();
-	$eid = efya_term( 'efya_event', $slug, $e['name'] ?? $slug );
-	$map = array(
-		'heading'        => $e['heading'] ?? 'Conference schedule',
-		'tagline'        => $e['tagline'] ?? '',
-		'venue'          => $e['venue'] ?? '',
-		'utc_offset'     => $e['utcOffset'] ?? '+05:30',
-		'timezone'       => $e['tz'] ?? 'Asia/Kolkata',
-		'register_url'   => $e['registerUrl'] ?? '',
-		'register_label' => $e['registerLabel'] ?? 'Get Your Pass',
-		'logo'           => $e['logo'] ?? '',
-		'agenda_url'     => $e['url'] ?? '',
+	$e     = $d['event'] ?? array();
+	$only  = empty( $d['sessions'] ); // Speakers-only file.
+	$isnew = ! get_term_by( 'slug', $slug, 'efya_event' );
+	$eid   = efya_term( 'efya_event', $slug, $e['name'] ?? $slug );
+	$map   = array(
+		'heading'        => array( 'heading', 'Conference schedule' ),
+		'tagline'        => array( 'tagline', '' ),
+		'venue'          => array( 'venue', '' ),
+		'utc_offset'     => array( 'utcOffset', '+05:30' ),
+		'timezone'       => array( 'tz', 'Asia/Kolkata' ),
+		'register_url'   => array( 'registerUrl', '' ),
+		'register_label' => array( 'registerLabel', 'Get Your Pass' ),
+		'logo'           => array( 'logo', '' ),
+		'agenda_url'     => array( 'url', '' ),
 	);
 	foreach ( $map as $k => $v ) {
-		update_term_meta( $eid, 'efya_' . $k, sanitize_text_field( $v ) );
+		// A speakers-only file never blanks the settings of an existing event: only fields it contains are written.
+		if ( $only && ! $isnew && ! isset( $e[ $v[0] ] ) ) {
+			continue;
+		}
+		update_term_meta( $eid, 'efya_' . $k, sanitize_text_field( $e[ $v[0] ] ?? $v[1] ) );
 	}
 	$halls = array();
 	foreach ( $d['halls'] ?? array() as $h ) {
@@ -586,7 +603,7 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 	}
 	$nsess = 0;
 	$seen  = array();
-	foreach ( $d['sessions'] as $s ) {
+	foreach ( (array) ( $d['sessions'] ?? array() ) as $s ) {
 		if ( ! is_array( $s ) || empty( $s['id'] ) ) {
 			continue;
 		}
@@ -632,7 +649,7 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 		wp_set_object_terms( $pid, ( ! empty( $s['track'] ) && isset( $tracks[ $s['track'] ] ) ) ? array( $tracks[ $s['track'] ] ) : array(), 'efya_track' );
 	}
 	// Sessions of this event that are no longer in the file (cancelled or replaced) are moved to Draft, never deleted.
-	$old = efya_import_leftovers( $eid, $seen );
+	$old = $only ? array() : efya_import_leftovers( $eid, $seen );
 	foreach ( $old as $oid ) {
 		wp_update_post( array( 'ID' => $oid, 'post_status' => 'draft' ) );
 	}
@@ -696,7 +713,7 @@ function efya_shortcode_help( $events ) {
 				<li>Open the event under EFY Agenda &rsaquo; Events and set <b>Agenda page URL</b> to the schedule page's address. Speaker cards and share links use it.</li>
 				<li>Paste the shortcodes above into the pages, then purge the page cache.</li>
 			</ol>
-			<p>Options: <code>hero="yes"</code> adds a black header with the logo to the schedule; <code>columns="5"</code> and <code>shape="square"</code> change the speaker blocks; <code>linkedin="no"</code> hides LinkedIn buttons; <code>include="all"</code> adds speakers ticked for the event who have no session; <code>order="name"</code> or <code>order="manual"</code> (each speaker's Order box) changes the order. Full details are under EFY Agenda &rsaquo; How to use.</p>
+			<p>Options: <code>hero="yes"</code> adds a black header with the logo to the schedule; <code>columns="5"</code> and <code>shape="square"</code> change the speaker blocks; <code>layout="frame"</code> shows speakers and advisors in the framed homepage style; <code>linkedin="no"</code> hides LinkedIn buttons; <code>include="all"</code> adds speakers ticked for the event who have no session; <code>order="name"</code> or <code>order="manual"</code> (each speaker's Order box) changes the order. Full details are under EFY Agenda &rsaquo; How to use.</p>
 		</details>
 	</div>
 	<?php

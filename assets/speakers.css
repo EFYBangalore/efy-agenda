@@ -27,3 +27,33 @@ a.efys-link:hover .efys-name{text-decoration:underline}
 .efys-li:hover,.efys-li:focus-visible{background:#0a66c2;color:#fff}
 @media(max-width:1024px){.efys-grid{--c:min(var(--efys-cols),4)}}
 @media(max-width:700px){.efys-grid{--c:2;--g:12px}.efys-photo{width:110px;height:110px}}
+/* layout="frame": square photo in a black frame with an offset red or blue outline, name and role left-aligned below.
+   Matches the "Our Esteemed Advisors" block on the 2027 expo homepages. Set --efys-font on a parent to change the name font. */
+.efys-frame .efys-grid{--g:24px}
+.efys-frame.efys-gfont{font-family:Inter,system-ui,sans-serif;--efys-font:"Space Grotesk",Inter,sans-serif}
+/* Heading: castle icon on the left, big left-aligned title, hint below it */
+.efys-frame .efys-head{display:flex;align-items:flex-start;gap:16px;margin:0 0 32px}
+.efys-frame .efys-icon{flex:none;margin-top:4px;color:#ED1C24}
+.efys-frame .efys-head-advisor .efys-icon{color:#00ABCE}
+.efys-frame .efys-head .efys-title{background:none;padding:0;margin:0;text-align:left;font-family:var(--efys-font,inherit);font-size:40px;font-weight:700;line-height:1.12;color:#111;letter-spacing:normal;text-transform:none}
+.efys-frame .efys-head .efys-hint{margin:8px 0 0;padding:0;max-width:760px;text-align:left;font-size:16px;color:#3d3d3d}
+.efys-frame .efys-card{background:none;box-shadow:none;padding:0 8px 0 0;text-align:left;align-items:stretch;isolation:isolate}
+.efys-frame .efys-ph{position:relative;border:2px solid #000;padding:6px;background:#fff}
+.efys-frame .efys-ph::after{content:"";box-sizing:content-box;position:absolute;right:-8px;bottom:-8px;width:100%;height:100%;border:2px solid var(--efys-c1,#ED1C24);z-index:-1;pointer-events:none}
+.efys-frame .efys-card:nth-child(even) .efys-ph::after{border-color:var(--efys-c2,#00ABCE)}
+.efys-frame .efys-photo{width:100%;height:auto;max-width:none;aspect-ratio:1;margin:0;border-radius:0;filter:grayscale(.15) contrast(1.05)}
+.efys-frame .efys-initials{font-size:44px;filter:none}
+.efys-frame .efys-link{align-items:flex-start;text-align:left;margin-top:16px}
+.efys-frame .efys-name{font-family:var(--efys-font,inherit);font-size:18px;font-weight:700;line-height:1.2;color:#111}
+.efys-frame .efys-role{font-size:14px;font-weight:400;line-height:1.4;color:#3d3d3d;margin-top:6px}
+.efys-frame .efys-has-li .efys-name{padding-right:28px}
+.efys-frame a.efys-link:hover .efys-name{text-decoration:none;color:#C8151C}
+/* The whole card opens the profile; the LinkedIn icon stays on top */
+.efys-frame .efys-has-link a.efys-link::after{content:"";position:absolute;inset:0;z-index:1}
+.efys-frame .efys-has-link a.efys-link:focus-visible{outline:none}
+.efys-frame .efys-has-link a.efys-link:focus-visible::after{outline:2px solid #000;outline-offset:4px}
+/* LinkedIn icon just under the bottom-right corner of the coloured outline */
+.efys-frame .efys-li{top:calc(100% + 14px);right:-8px;width:24px;height:24px;color:#0a66c2;background:transparent;z-index:2}
+.efys-frame .efys-li svg{width:18px;height:18px}
+@media(max-width:1024px){.efys-frame .efys-grid{--c:min(var(--efys-cols),3)}}
+@media(max-width:700px){.efys-frame .efys-head .efys-title{font-size:28px}.efys-frame .efys-icon{width:22px;height:28px}.efys-frame .efys-head .efys-hint{font-size:14px}.efys-frame .efys-head{margin-bottom:24px}.efys-frame .efys-grid{--c:2;--g:16px}.efys-frame .efys-name{font-size:16px}.efys-frame .efys-role{font-size:13px}}
