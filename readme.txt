@@ -13,6 +13,8 @@ Mobile-first conference schedule for EFY Expos. Sessions and speakers are entere
 
 = 1.7.4 =
 * New layout="frame" option for [efy_speakers] and [efy_advisors]: square photo in a black frame with an offset outline (red and blue in turn), name and role left-aligned below, as in the Advisors block on the 2027 homepages. The LinkedIn icon sits under the outline's bottom-right corner. The whole card opens the profile. Default layout is unchanged.
+* With layout="frame" the heading matches the homepages too: castle icon (blue for advisors, red for speakers) and a large left-aligned title. Names and headings use Space Grotesk and Inter, loaded from Google Fonts; font="theme" keeps the site's fonts.
+* Import accepts a file with speakers but no sessions (for example the Advisory Council before the agenda is ready). Such a file never moves sessions to Draft and never blanks the settings of an existing event.
 
 = 1.7.3 =
 * Speaker and Advisory Council grids show a short line under the heading: "Tap a speaker to see their profile and where to meet them." and "Tap a name to see their profile." It reads "Click" on computers with a mouse. Change it with hint="..." or hide it with hint="".

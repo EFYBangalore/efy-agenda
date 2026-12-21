@@ -1,6 +1,6 @@
 <?php
 /**
- * [efy_speakers event="gujarat-2026" include="sessions|all" order="agenda|name|manual" title="..." columns="6" shape="circle|square" layout="card|frame" link="yes|no" hint="..."]
+ * [efy_speakers event="gujarat-2026" include="sessions|all" order="agenda|name|manual" title="..." columns="6" shape="circle|square" layout="card|frame" font="homepage|theme" link="yes|no" hint="..."]
  *
  * A speaker grid built from the same Speakers and Sessions as the schedule, so it changes whenever the agenda does.
  */
@@ -12,6 +12,8 @@ add_action(
 	'wp_enqueue_scripts',
 	function () {
 		wp_register_style( 'efya-speakers', EFYA_URL . 'assets/speakers.css', array(), EFYA_VER );
+		// Fonts of the 2027 homepages, used by layout="frame" unless font="theme".
+		wp_register_style( 'efya-frame-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 	}
 );
 add_action( 'elementor/preview/enqueue_styles', function () { wp_enqueue_style( 'efya-speakers' ); } );
@@ -27,6 +29,7 @@ function efya_speakers_shortcode( $atts ) {
 			'columns' => '6',
 			'shape'   => 'circle',
 			'layout'  => 'card',
+			'font'    => 'homepage',
 			'link'    => 'yes',
 			'linkedin' => 'yes',
 			'hint'    => 'default',
@@ -139,24 +142,36 @@ function efya_people_grid( $people, $a, $base, $hint = array( '', '' ) ) {
 	$cols = max( 2, min( 8, (int) $a['columns'] ) );
 	$link = ! in_array( strtolower( $a['link'] ), $off, true ) && $base;
 	$li   = ! in_array( strtolower( $a['linkedin'] ), $off, true );
-	// layout="frame": square photo in a black frame with an offset red or blue outline, name and role left-aligned below (as on the 2027 homepages).
+	// layout="frame": square photo in a black frame with an offset red or blue outline, name and role left-aligned below,
+	// and a left-aligned heading with the castle icon (as on the 2027 homepages).
 	$frame = isset( $a['layout'] ) && 'frame' === strtolower( trim( $a['layout'] ) );
-	$out   = '<div class="efys ' . ( $frame ? 'efys-frame' : 'efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) ) . '" style="--efys-cols:' . $cols . '">';
-	if ( $a['title'] ) {
-		$out .= '<h2 class="efys-title">' . esc_html( $a['title'] ) . '</h2>';
+	$gfont = $frame && 'theme' !== strtolower( trim( $a['font'] ?? '' ) );
+	if ( $gfont ) {
+		wp_enqueue_style( 'efya-frame-fonts' );
 	}
+	$out = '<div class="efys ' . ( $frame ? 'efys-frame' . ( $gfont ? ' efys-gfont' : '' ) : 'efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) ) . '" style="--efys-cols:' . $cols . '">';
 	// One line under the heading so readers know the cards open a profile. Only when at least one card is a link.
 	$hint_text = isset( $a['hint'] ) ? trim( (string) $a['hint'] ) : '';
 	$clickable = $link && array_filter( $people, function ( $p ) { return ! empty( $p['session'] ) || ! empty( $p['profile'] ); } );
+	$hint_html = '';
 	if ( $clickable && '' !== $hint_text && ! in_array( strtolower( $hint_text ), $off, true ) ) {
-		$out .= '<p class="efys-hint efys-hint-' . esc_attr( $hint[0] ) . '">';
+		$hint_html = '<p class="efys-hint efys-hint-' . esc_attr( $hint[0] ) . '">';
 		if ( 'default' === strtolower( $hint_text ) ) {
 			// "Tap" on touch screens, "Click" with a mouse.
-			$out .= '<span class="efys-tap">' . esc_html__( 'Tap', 'efy-agenda' ) . '</span><span class="efys-click">' . esc_html__( 'Click', 'efy-agenda' ) . '</span> ' . esc_html( $hint[1] );
+			$hint_html .= '<span class="efys-tap">' . esc_html__( 'Tap', 'efy-agenda' ) . '</span><span class="efys-click">' . esc_html__( 'Click', 'efy-agenda' ) . '</span> ' . esc_html( $hint[1] );
 		} else {
-			$out .= esc_html( $hint_text );
+			$hint_html .= esc_html( $hint_text );
 		}
-		$out .= '</p>';
+		$hint_html .= '</p>';
+	}
+	if ( $frame && $a['title'] ) {
+		// Castle icon: black top, blue body for advisors, red for speakers, white door.
+		$out .= '<div class="efys-head efys-head-' . esc_attr( $hint[0] ? $hint[0] : 'speaker' ) . '"><svg class="efys-icon" aria-hidden="true" width="30" height="38" viewBox="0 0 30 38"><path d="M1 12 V3 H6 V7 H10 V3 H14 V7 H16 V3 H20 V7 H24 V3 H29 V12 Z" fill="#000"/><rect x="1" y="12" width="28" height="25" fill="currentColor"/><path d="M10 37 V25 Q15 17 20 25 V37 Z" fill="#fff"/></svg><div><h2 class="efys-title">' . esc_html( $a['title'] ) . '</h2>' . $hint_html . '</div></div>';
+	} else {
+		if ( $a['title'] ) {
+			$out .= '<h2 class="efys-title">' . esc_html( $a['title'] ) . '</h2>';
+		}
+		$out .= $hint_html;
 	}
 	$out .= '<div class="efys-grid">';
 	foreach ( $people as $p ) {
@@ -189,7 +204,7 @@ function efya_people_grid( $people, $a, $base, $hint = array( '', '' ) ) {
 }
 
 /**
- * [efy_advisors event="gujarat-2026" title="Advisory Council" linkedin="yes" columns="6" shape="circle" layout="card|frame" hint="..."]
+ * [efy_advisors event="gujarat-2026" title="Advisory Council" linkedin="yes" columns="6" shape="circle" layout="card|frame" font="homepage|theme" hint="..."]
  * Speakers ticked "Advisory Council" and ticked for the event, in Order-box order.
  */
 add_shortcode( 'efy_advisors', 'efya_advisors_shortcode' );
@@ -201,6 +216,7 @@ function efya_advisors_shortcode( $atts ) {
 			'columns'  => '6',
 			'shape'    => 'circle',
 			'layout'   => 'card',
+			'font'     => 'homepage',
 			'link'     => 'yes',
 			'linkedin' => 'yes',
 			'hint'     => 'default',
