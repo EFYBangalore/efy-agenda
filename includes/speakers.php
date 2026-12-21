@@ -12,8 +12,6 @@ add_action(
 	'wp_enqueue_scripts',
 	function () {
 		wp_register_style( 'efya-speakers', EFYA_URL . 'assets/speakers.css', array(), EFYA_VER );
-		// Fonts of the 2027 homepages, used by layout="frame" unless font="theme".
-		wp_register_style( 'efya-frame-fonts', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 	}
 );
 add_action( 'elementor/preview/enqueue_styles', function () { wp_enqueue_style( 'efya-speakers' ); } );
@@ -145,9 +143,10 @@ function efya_people_grid( $people, $a, $base, $hint = array( '', '' ) ) {
 	// layout="frame": square photo in a black frame with an offset red or blue outline, name and role left-aligned below,
 	// and a left-aligned heading with the castle icon (as on the 2027 homepages).
 	$frame = isset( $a['layout'] ) && 'frame' === strtolower( trim( $a['layout'] ) );
-	$gfont = $frame && 'theme' !== strtolower( trim( $a['font'] ?? '' ) );
+	// Space Grotesk and Inter, as on the homepages, when "Load fonts" is ticked in Settings (same fonts as the schedule) and font="theme" is not set.
+	$gfont = $frame && 'theme' !== strtolower( trim( $a['font'] ?? '' ) ) && ! empty( efya_settings()['fonts'] );
 	if ( $gfont ) {
-		wp_enqueue_style( 'efya-frame-fonts' );
+		wp_enqueue_style( 'efya-fonts' );
 	}
 	$out = '<div class="efys ' . ( $frame ? 'efys-frame' . ( $gfont ? ' efys-gfont' : '' ) : 'efys-' . ( 'square' === $a['shape'] ? 'square' : 'circle' ) ) . '" style="--efys-cols:' . $cols . '">';
 	// One line under the heading so readers know the cards open a profile. Only when at least one card is a link.
