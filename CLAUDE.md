@@ -1,6 +1,6 @@
-# EFY Agenda (WordPress plugin)
+# EFY Event Management (WordPress plugin, formerly EFY Agenda)
 
-Conference schedule, speaker grid and Advisory Council blocks for EFY Group's expo sites (gujarat.efyexpo.com, pune.efyexpo.com and others). Owner: Dilin (SVP, EFY Group). Sessions and speakers are entered in WP admin or imported from a JSON file; the shortcodes render them.
+Conference schedule, speaker grid, Advisory Council and sponsor logo blocks for EFY Group's expo sites (gujarat.efyexpo.com, pune.efyexpo.com and others). Owner: Dilin (SVP, EFY Group). Sessions and speakers are entered in WP admin or imported from a JSON file; the shortcodes render them.
 
 ## Releasing: read this first
 
@@ -20,17 +20,18 @@ Conference schedule, speaker grid and Advisory Council blocks for EFY Group's ex
 | `includes/data.php` | `efya_get_data( $slug )`: builds the event array (cached in a transient keyed by `efya_cache_ver`), `efya_jsonld()` |
 | `includes/shortcode.php` | `[efy_agenda]`, asset loading, server-rendered SEO list, JSON-LD in footer, Elementor preview loading |
 | `includes/speakers.php` | `[efy_speakers]`, `[efy_advisors]`, shared `efya_people_grid()` |
+| `includes/sponsors.php` | Post type `efya_sponsor`, taxonomy `efya_sponsor_section` (style box/grid, logo width, label colour, position, empty text), `[efy_sponsors]`, sponsor import/export helpers |
 | `includes/tools.php` | Settings & Import page, JSON import/export, "Shortcodes for this site" help panel |
 | `assets/agenda.js` | Schedule app (vanilla JS, no build step). Reads JSON from `script.efya-data` inside each `.efya` root |
 | `assets/agenda.css` | Schedule styles, all scoped under `.efya` |
-| `assets/speakers.css` | Speaker and advisor grids, scoped under `.efys` |
+| `assets/speakers.css` | Speaker and advisor grids, scoped under `.efys`; sponsor logos under `.efysp` |
 | `examples/sample-event.json` | Fictional event showing the import format |
 
 ## Data contract (import/export JSON and the `efya-data` payload)
 
-`event` (name, venue, utcOffset, registerUrl, url = schedule page address, …), `halls[]` (id, name, color, showName), `tracks[]` (id, name, color), `speakers{}` keyed by id (name, designation, company, photo, linkedin, bio, advisory, order), `sessions[]` (id, date `YYYY-MM-DD`, start/end `HH:MM` 24-hour local time, hall, track, type, title, speakers[], moderator, abstract, takeaways one per line, note, price, link, linkLabel). Session `type`: talk, keynote, panel, fireside, workshop, inaugural, break. A break with an empty hall shows in every hall. See `examples/sample-event.json`.
+`event` (name, venue, utcOffset, registerUrl, url = schedule page address, …), `halls[]` (id, name, color, showName), `tracks[]` (id, name, color), `speakers{}` keyed by id (name, designation, company, photo, linkedin, bio, advisory, order), `sessions[]` (id, date `YYYY-MM-DD`, start/end `HH:MM` 24-hour local time, hall, track, type, title, speakers[], moderator, abstract, takeaways one per line, note, price, link, linkLabel). Optional `sponsorSections[]` (id, name, style `box`|`grid`, width px, color, order, emptyText, emptyLabel, emptyLink) and `sponsors[]` (name, section[] of section ids, logo, link, order). Session `type`: talk, keynote, panel, fireside, workshop, inaugural, break. A break with an empty hall shows in every hall. See `examples/sample-event.json`.
 
-Import matches speakers by name and sessions by slug within the event, so re-importing updates rather than duplicates. Sessions of the event that are not in the file are moved to Draft, never deleted.
+Import matches speakers by name, sponsors by name within the event and sessions by slug within the event, so re-importing updates rather than duplicates. Sessions of the event that are not in the file are moved to Draft, never deleted.
 
 ## Behaviour worth knowing
 

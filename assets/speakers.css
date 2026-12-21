@@ -57,3 +57,41 @@ a.efys-link:hover .efys-name{text-decoration:underline}
 .efys-frame .efys-li svg{width:18px;height:18px}
 @media(max-width:1024px){.efys-frame .efys-grid{--c:min(var(--efys-cols),3)}}
 @media(max-width:700px){.efys-frame .efys-head .efys-title{font-size:28px}.efys-frame .efys-icon{width:22px;height:28px}.efys-frame .efys-head .efys-hint{font-size:14px}.efys-frame .efys-head{margin-bottom:24px}.efys-frame .efys-grid{--c:2;--g:16px}.efys-frame .efys-name{font-size:16px}.efys-frame .efys-role{font-size:13px}}
+/* [efy_sponsors]: matches the "Sponsors & Exhibitors" block on the 2027 homepages.
+   --w on a box or grid is the section's "Logo width": box width for boxes, tile width for grids. */
+.efysp{--efysp-font:inherit;max-width:1200px;margin:0 auto 40px;color:#111}
+.efysp *{box-sizing:border-box}
+.efysp.efysp-gfont{font-family:Inter,system-ui,sans-serif;--efysp-font:"Space Grotesk",Inter,sans-serif}
+.efysp .efysp-head{display:flex;align-items:flex-start;gap:16px;margin:0 0 32px}
+.efysp .efysp-icon{flex:none;margin-top:4px;color:#ED1C24}
+.efysp .efysp-title{background:none;padding:0;margin:0;font-family:var(--efysp-font);font-size:40px;font-weight:700;line-height:1.12;color:#111;text-align:left;letter-spacing:normal;text-transform:none}
+/* Boxes with a label (Platinum Sponsor, Registration Partner ...). Boxes that follow each other sit side by side. */
+.efysp .efysp-boxes{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px;margin:0 0 36px}
+.efysp .efysp-box{flex:0 1 var(--w,400px);max-width:100%;border:2px solid #000;background:#fff;display:flex;flex-direction:column}
+.efysp .efysp-label{background:var(--lc,#000);color:#fff;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px}
+.efysp .efysp-box>a,.efysp .efysp-box>div{display:flex;align-items:center;justify-content:center;padding:18px;flex:1;min-height:calc(var(--w,400px) * .225 + 36px);text-decoration:none;color:inherit}
+/* Fixed height, so a small source image is scaled up and the tiers keep their sizes */
+.efysp .efysp-box img{display:block;max-width:100%;height:calc(var(--w,400px) * .225);width:auto;object-fit:contain;margin:0}
+/* Heading + logo grid (Exhibitors, Media Partners). Flex with fixed tiles so a short last row is centred. */
+.efysp .efysp-sub{font-family:var(--efysp-font);font-size:24px;font-weight:700;line-height:1.25;color:#111;margin:0 0 16px;padding:0;text-align:left;letter-spacing:normal;text-transform:none;background:none}
+.efysp .efysp-gap{margin-top:44px}
+.efysp .efysp-logos{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.efysp .efysp-logos>*{flex:0 0 var(--w,150px);max-width:100%;height:calc(var(--w,150px) * .56);display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #CFD8DC;padding:10px;text-decoration:none;color:inherit}
+.efysp .efysp-logos img{display:block;max-width:100%;max-height:calc(var(--w,150px) * .413);width:auto;height:auto;margin:0}
+.efysp a:hover,.efysp a:focus{background-color:#fff}
+.efysp .efysp-logos>a:hover{border-color:#111}
+.efysp .efysp-name{font-family:var(--efysp-font);font-weight:700;font-size:15px;line-height:1.25;text-align:center}
+/* "To be announced" box for an empty grid section */
+.efysp .efysp-tba{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;border:2px dashed #9AA6AC;background:#fff;padding:26px 24px}
+.efysp .efysp-tba b{font-family:var(--efysp-font);font-size:22px;line-height:1.3;color:#111}
+.efysp .efysp-tba a{font-weight:700;color:#C8151C;text-decoration:none}
+.efysp .efysp-tba a:hover{color:#111;background:none}
+@media(max-width:700px){
+	.efysp .efysp-title{font-size:28px}.efysp .efysp-icon{width:22px;height:28px}.efysp .efysp-head{margin-bottom:24px}
+	.efysp .efysp-boxes{flex-direction:column;align-items:flex-start}
+	.efysp .efysp-box{flex:none;width:var(--w,400px)}
+	.efysp .efysp-logos{gap:8px}
+	.efysp .efysp-logos>*{flex:0 0 calc((100% - (var(--mc,3) - 1) * 8px) / var(--mc,3));height:64px;padding:6px}
+	.efysp .efysp-logos img{max-height:46px}
+	.efysp .efysp-tba b{font-size:18px}
+}

@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: EFY Agenda
- * Description: Mobile-first conference schedule for EFY Expos. Enter sessions and speakers in WP admin, place with [efy_agenda event="slug"].
- * Version: 1.7.4
+ * Plugin Name: EFY Event Management
+ * Description: Conference schedule, speakers, Advisory Council and sponsor logos for EFY Expos. Enter them in WP admin and place them with shortcodes such as [efy_agenda event="slug"] and [efy_sponsors event="slug"].
+ * Version: 1.8.0
  * Author: EFY Group
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EFYA_VER', '1.7.4' );
+define( 'EFYA_VER', '1.8.0' );
 define( 'EFYA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'EFYA_URL', plugin_dir_url( __FILE__ ) );
 
@@ -24,6 +24,7 @@ require_once EFYA_DIR . 'includes/data.php';
 require_once EFYA_DIR . 'includes/shortcode.php';
 require_once EFYA_DIR . 'includes/tools.php';
 require_once EFYA_DIR . 'includes/speakers.php';
+require_once EFYA_DIR . 'includes/sponsors.php';
 
 /*
  * Updates from GitHub (EFYBangalore/efy-agenda, branch main).
@@ -46,6 +47,7 @@ register_activation_hook(
 	__FILE__,
 	function () {
 		efya_register_types();
+		efya_register_sponsor_types();
 		flush_rewrite_rules();
 	}
 );
