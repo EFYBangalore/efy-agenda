@@ -350,6 +350,7 @@ add_action(
 			if ( $mod ) {
 				array_unshift( $ids, $mod );
 			}
+			$ids = array_filter( $ids, function ( $i ) { return 'efya_speaker' === get_post_type( $i ); } );
 			echo esc_html( implode( ', ', array_map( 'get_the_title', $ids ) ) );
 		}
 	},

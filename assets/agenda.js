@@ -15,6 +15,15 @@
   var AVC = ['#1f45d6', '#0e7c86', '#7a3fb0', '#c2410c', '#0f766e', '#be185d', '#4d7c0f', '#334155'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Address for a link in the page. Anything that does not lead to a page becomes "#"; web, mail and phone links are unchanged.
+  function href(u) { return /^(javascript|vbscript|data):/i.test(String(u).replace(/[\u0000-\u0020]+/g, '')) ? '#' : esc(u); }
+  // A photo that does not load is replaced by the initials avatar.
+  function noPhoto(e) {
+    var t = e.target; if (t.tagName !== 'IMG' || !t.hasAttribute('data-ph')) return;
+    var s = document.createElement('span');
+    s.className = 'efya-av'; s.style.background = t.getAttribute('data-bg'); s.setAttribute('aria-hidden', 'true');
+    s.textContent = t.getAttribute('data-ph'); t.replaceWith(s);
+  }
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -60,9 +69,8 @@
     function initials(n) { return String(n).replace(/^(Shri|Smt|Mr|Ms|Mrs|Dr|Prof|Professor)\.?\s+/i, '').split(/[\s.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
     function av(p) {
       var c = AVC[(p.id || p.name).split('').reduce(function (a, ch) { return a + ch.charCodeAt(0); }, 0) % AVC.length];
-      var ph = '<span class="efya-av" style="background:' + c + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
-      if (!p.photo) return ph;
-      return '<img class="efya-av" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy" data-ph="' + esc(ph) + '">';
+      if (!p.photo) return '<span class="efya-av" style="background:' + c + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>';
+      return '<img class="efya-av" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" loading="lazy" data-ph="' + esc(initials(p.name)) + '" data-bg="' + c + '">';
     }
     // A "lane" is a hall on a given day. It is labelled with its track name, unless the hall is flagged to show its own name (e.g. Workshop Hall).
     function lane(hallId, d) {
@@ -93,7 +101,7 @@
     var seo = root.querySelector('.efya-seo'); if (seo) seo.remove();
 
     // image fallback to initials
-    root.addEventListener('error', function (e) { var t = e.target; if (t.tagName === 'IMG' && t.dataset.ph) t.outerHTML = t.dataset.ph; }, true);
+    root.addEventListener('error', noPhoto, true);
 
     function renderDays() {
       $days.innerHTML = days.map(function (d, i) {
@@ -163,7 +171,7 @@
         var mineS = S.filter(function (s) { return s.type !== 'break' && ((s.speakers || []).indexOf(st.person) >= 0 || s.moderator === st.person); });
         h += '<div class="efya-person">' + av(P) + '<div><h2>' + esc(P.name) + '</h2>' + (role(P) ? '<div class="efya-prole">' + esc(role(P)) + '</div>' : '') +
           (P.bio ? '<div class="efya-bio">' + esc(P.bio) + '</div><button class="efya-more" data-more hidden>Read more</button>' : '') +
-          (P.linkedin ? '<div><a class="efya-btn" style="margin-top:10px" href="' + esc(P.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
+          (P.linkedin ? '<div><a class="efya-btn" style="margin-top:10px" href="' + href(P.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
         h += '<div class="efya-head">' + (mineS.length ? '<h2>' + (mineS.length === 1 ? '1 session' : mineS.length + ' sessions') + '</h2>' : '') + '<button class="efya-btn" data-allsched>See full schedule</button></div>';
         days.forEach(function (d) {
           var L = mineS.filter(function (s) { return s.date === d; });
@@ -261,7 +269,7 @@
         document.body.appendChild(scrim); document.body.appendChild(sheet);
         scrim.addEventListener('click', closeSheet);
         sheet.addEventListener('click', sheetClick);
-        sheet.addEventListener('error', function (e) { var t = e.target; if (t.tagName === 'IMG' && t.dataset.ph) t.outerHTML = t.dataset.ph; }, true);
+        sheet.addEventListener('error', noPhoto, true);
       }
       var ps = people(s), live = liveOf(s);
       sheet.setAttribute('aria-label', s.title);
@@ -275,16 +283,16 @@
         '<div class="efya-menu"><button class="efya-btn" data-pop="sh" aria-expanded="false">' + IC.share + 'Share</button><div class="efya-pop" data-popm="sh">' + (navigator.share ? '<button data-native>Share via…</button>' : '') + '<button data-copy>Copy link</button><a href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(shareUrl(s)) + '" target="_blank" rel="noopener" data-ga="share_linkedin">LinkedIn</a></div></div>' +
         '<button class="efya-btn" data-star="' + esc(s.id) + '" aria-pressed="' + isStar(s.id) + '">' + IC.star + (isStar(s.id) ? 'In my agenda' : 'Add to my agenda') + '</button>' +
         '</div>' +
-        (s.price || s.link ? '<div class="efya-acts">' + (s.price ? '<span class="efya-btn" style="cursor:default">' + esc(s.price) + '</span>' : '') + (s.link ? '<a class="efya-btn pri" href="' + esc(s.link) + '" target="_blank" rel="noopener" data-ga="session_link">' + esc(s.linkLabel || 'Book now') + '</a>' : '') + '</div>' : '') +
+        (s.price || s.link ? '<div class="efya-acts">' + (s.price ? '<span class="efya-btn" style="cursor:default">' + esc(s.price) + '</span>' : '') + (s.link ? '<a class="efya-btn pri" href="' + href(s.link) + '" target="_blank" rel="noopener" data-ga="session_link">' + esc(s.linkLabel || 'Book now') + '</a>' : '') + '</div>' : '') +
         (s.note ? '<div class="efya-note">' + esc(s.note) + '</div>' : '') +
         (s.abstract ? '<div class="efya-sec"><h3>About this session</h3>' + paras(s.abstract) + '</div>' : '') +
         (s.takeaways ? '<div class="efya-sec"><h3>Key takeaways</h3>' + bullets(s.takeaways) + '</div>' : '') +
         (ps.length ? '<div class="efya-sec"><h3>' + (ps.length > 1 ? 'Speakers' : 'Speaker') + '</h3>' + ps.map(function (p) {
           return '<div class="efya-spk">' + av(p) + '<div><b>' + esc(p.name) + (p.id === s.moderator ? '<span class="efya-role">Chair</span>' : '') + '</b><div class="role">' + esc(role(p)) + '</div>' +
             (p.bio ? '<div class="efya-bio">' + esc(p.bio) + '</div><button class="efya-more" data-more hidden>Read more</button>' : '') +
-            (p.linkedin ? '<div><a class="efya-btn" style="margin-top:8px" href="' + esc(p.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
+            (p.linkedin ? '<div><a class="efya-btn" style="margin-top:8px" href="' + href(p.linkedin) + '" target="_blank" rel="noopener">' + IC.li + 'LinkedIn</a></div>' : '') + '</div></div>';
         }).join('') + '</div>' : '') +
-        (E.registerUrl && !s.link ? '<div class="efya-sec"><a class="efya-btn pri" href="' + esc(E.registerUrl) + '" target="_blank" rel="noopener" data-ga="register_click">' + esc(E.registerLabel || 'Register now') + '</a></div>' : '');
+        (E.registerUrl && !s.link ? '<div class="efya-sec"><a class="efya-btn pri" href="' + href(E.registerUrl) + '" target="_blank" rel="noopener" data-ga="register_click">' + esc(E.registerLabel || 'Register now') + '</a></div>' : '');
       sheet.querySelectorAll('.efya-bio').forEach(function (b) { if (b.scrollHeight > b.clientHeight + 4) b.nextElementSibling.hidden = false; });
       sheet.scrollTop = 0;
       requestAnimationFrame(function () { scrim.classList.add('on'); sheet.classList.add('on'); });

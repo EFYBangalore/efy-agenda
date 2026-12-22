@@ -462,7 +462,7 @@ function efya_sponsor_import_check( $d ) {
 		return array( $err, $warn );
 	}
 	$ids = array();
-	foreach ( (array) ( $d['sponsorSections'] ?? array() ) as $i => $s ) {
+	foreach ( array_values( (array) ( $d['sponsorSections'] ?? array() ) ) as $i => $s ) {
 		if ( ! is_array( $s ) || empty( $s['id'] ) || ! is_scalar( $s['id'] ) ) {
 			$err[] = sprintf( 'Sponsor section %d has no "id".', $i + 1 );
 			continue;
@@ -472,7 +472,7 @@ function efya_sponsor_import_check( $d ) {
 			$warn[] = sprintf( 'Sponsor section "%s" has style "%s". Use "box" or "grid"; it will be a grid.', $s['id'], is_scalar( $s['style'] ) ? $s['style'] : '?' );
 		}
 	}
-	foreach ( (array) ( $d['sponsors'] ?? array() ) as $i => $p ) {
+	foreach ( array_values( (array) ( $d['sponsors'] ?? array() ) ) as $i => $p ) {
 		if ( ! is_array( $p ) || '' === trim( (string) ( $p['name'] ?? '' ) ) ) {
 			$err[] = sprintf( 'Sponsor %d has no "name".', $i + 1 );
 			continue;
