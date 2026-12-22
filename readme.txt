@@ -4,12 +4,19 @@ Tags: agenda, schedule, conference, event
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.8.2
 License: GPLv2 or later
 
 Conference schedule, speakers, Advisory Council and sponsor logos for EFY Expos. Entered in WP admin and shown with shortcodes such as [efy_agenda event="slug" hero="no"] and [efy_sponsors event="slug"].
 
 == Changelog ==
+
+= 1.8.2 =
+* Stricter checking of links in imported files. Web addresses in the event block get the same check as on the Events screen.
+* Import skips a field of the wrong kind (for example a list where one value is expected) instead of stopping halfway.
+* Schedule: the initials shown when a speaker photo does not load are drawn in a simpler, safer way. They look the same.
+* Sessions list in the admin: the Speakers column only lists speakers.
+* No change to how schedules, speakers, advisors or sponsors look.
 
 = 1.8.1 =
 * Sponsor imports accept "status": "draft" or "publish" on each sponsor. Draft sponsors are saved hidden, so logos can be loaded ahead of time and published one by one. Without "status", new sponsors are published and existing ones keep their status, as before. The import preview says how many will be saved as Draft.
