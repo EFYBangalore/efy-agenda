@@ -539,7 +539,37 @@ function efya_term( $tax, $slug, $name ) {
 	return is_wp_error( $r ) ? 0 : (int) $r['term_id'];
 }
 
+/** Drops fields of the wrong kind (a list where the format has one value), so a single bad field cannot stop an import halfway. */
+function efya_import_clean( $d ) {
+	$fix = function ( $item ) {
+		if ( ! is_array( $item ) ) {
+			return $item;
+		}
+		foreach ( $item as $k => $v ) {
+			if ( ! is_array( $v ) ) {
+				continue;
+			}
+			if ( 'speakers' === $k || 'section' === $k ) {
+				$item[ $k ] = array_filter( $v, 'is_scalar' );
+			} else {
+				unset( $item[ $k ] );
+			}
+		}
+		return $item;
+	};
+	if ( isset( $d['event'] ) ) {
+		$d['event'] = $fix( $d['event'] );
+	}
+	foreach ( array( 'halls', 'tracks', 'speakers', 'sessions', 'sponsorSections', 'sponsors' ) as $k ) {
+		if ( isset( $d[ $k ] ) && is_array( $d[ $k ] ) ) {
+			$d[ $k ] = array_map( $fix, $d[ $k ] );
+		}
+	}
+	return $d;
+}
+
 function efya_import( $d, $slug, $sideload, $draft_tba ) {
+	$d     = efya_import_clean( $d );
 	$e     = $d['event'] ?? array();
 	$only  = empty( $d['sessions'] ); // Speakers-only file.
 	$isnew = ! get_term_by( 'slug', $slug, 'efya_event' );
@@ -560,7 +590,9 @@ function efya_import( $d, $slug, $sideload, $draft_tba ) {
 		if ( $only && ! $isnew && ! isset( $e[ $v[0] ] ) ) {
 			continue;
 		}
-		update_term_meta( $eid, 'efya_' . $k, sanitize_text_field( $e[ $v[0] ] ?? $v[1] ) );
+		$x = $e[ $v[0] ] ?? $v[1];
+		// Web addresses get the same check as on the Events screen.
+		update_term_meta( $eid, 'efya_' . $k, in_array( $k, array( 'register_url', 'agenda_url', 'logo' ), true ) ? esc_url_raw( $x ) : sanitize_text_field( $x ) );
 	}
 	$halls = array();
 	foreach ( $d['halls'] ?? array() as $h ) {
